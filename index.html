@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>صالون كيرلي - حجز المواعيد</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-color: #1e1e1e;
+            --gold: #d4af37;
+            --gold-hover: #b5952f;
+            --text-color: #ffffff;
+            --text-muted: #aaaaaa;
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card-color);
+            border: 1px solid #333;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 15px;
+        }
+
+        header h1 {
+            color: var(--gold);
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .hours {
+            background: rgba(212, 175, 55, 0.1);
+            color: var(--gold);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: inline-block;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .live-status {
+            font-size: 12px;
+            color: #4ade80;
+            margin-top: 8px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-gold {
+            background-color: var(--gold);
+            color: #000;
+        }
+
+        .btn-gold:hover {
+            background-color: var(--gold-hover);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--gold);
+            color: var(--gold);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--gold);
+            color: #000;
+        }
+
+        .btn-back {
+            background-color: #333;
+            color: #fff;
+            padding: 8px 15px;
+            font-size: 14px;
+            width: auto;
+            margin-bottom: 15px;
+        }
+
+        .barbers-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .barber-btn {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 15px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .barber-btn:hover, .barber-btn.selected {
+            border-color: var(--gold);
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--gold);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: right;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #2a2a2a;
+            color: #fff;
+            font-size: 16px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .booking-card {
+            background: #252525;
+            border-right: 4px solid var(--gold);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .status-pending { background: #ffc107; color: #000; }
+        .status-confirmed { background: var(--success); color: #fff; }
+        .status-rejected { background: var(--danger); color: #fff; }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .action-btns button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 id="salon-name">صالون كيرلي</h1>
+        <div class="hours" id="working-hours">مواعيد العمل: من 12:00 ظهراً إلى 1:00 بعد منتصف الليل</div>
+        <div class="live-status" id="sync-status">● متصل بنظام الحجز المباشر</div>
+    </header>
+
+    <!-- 1. شاشة الاختيار الرئيسية -->
+    <div id="role-screen">
+        <p style="text-align: center; margin-bottom: 15px; color: var(--text-muted);">أهلاً بك! حدد طريقة الدخول:</p>
+        <button class="btn btn-gold" onclick="showScreen('customer-screen')">أنا زبون (عاوز أحجز)</button>
+        <button class="btn btn-outline" onclick="showScreen('barber-login-screen')">أنا صنايعي (دخول الطاقم)</button>
+    </div>
+
+    <!-- 2. شاشة الزبون -->
+    <div id="customer-screen" class="hidden">
+        <button class="btn btn-back" onclick="showScreen('role-screen')">← رجوع</button>
+        <h3 style="color: var(--gold); margin-bottom: 10px;">اختار الحلاق اللي تحبه:</h3>
+        
+        <div class="barbers-grid" id="customer-barbers-list"></div>
+
+        <div id="booking-form" class="hidden">
+            <h4 style="margin: 15px 0 10px; color: var(--gold);">حجز مع: <span id="selected-barber-name"></span></h4>
+            <div class="form-group">
+                <label>اسمك إيه؟</label>
+                <input type="text" id="cust-name" placeholder="اكتب اسمك هنا">
+            </div>
+            <div class="form-group">
+                <label>رقم تليفونك (عشان التأكيد):</label>
+                <input type="tel" id="cust-phone" placeholder="01xxxxxxxxx">
+            </div>
+            <div class="form-group">
+                <label>عاوز تحجز الساعة كام؟</label>
+                <input type="time" id="cust-time">
+            </div>
+            <button class="btn btn-gold" id="submit-btn" onclick="submitBooking()">إرسال طلب الحجز</button>
+        </div>
+
+        <div style="margin-top: 25px; border-top: 1px solid #333; padding-top: 15px;">
+            <h4 style="margin-bottom: 10px; color: var(--text-muted);">حالة الحجوزات الحالية:</h4>
+            <div id="customer-bookings-status">جاري التحميل...</div>
+        </div>
+    </div>
+
+    <!-- 3. شاشة دخول الصنايعي -->
+    <div id="barber-login-screen" class="hidden">
+        <button class="btn btn-back" onclick="showScreen('role-screen')">← رجوع</button>
+        <h3 style="color: var(--gold); margin-bottom: 15px;">دخول الصنايعية</h3>
+        
+        <div class="form-group">
+            <label>اختار اسمك:</label>
+            <select id="barber-select"></select>
+        </div>
+        <div class="form-group">
+            <label>الباسوورد الخاص بيك:</label>
+            <input type="password" id="barber-pass" placeholder="أدخل الباسوورد">
+        </div>
+        <button class="btn btn-gold" onclick="loginBarber()">دخول</button>
+    </div>
+
+    <!-- 4. لوحة تحكم الصنايعي -->
+    <div id="barber-dashboard" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="color: var(--gold);">أهلاً يا <span id="logged-barber-name"></span></h3>
+            <button class="btn btn-back" style="margin:0;" onclick="logoutBarber()">خروج</button>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 15px; font-size: 14px;">طلبات الحجز الخاصة بيك:</p>
+        <div id="barber-bookings-list">جاري التحميل...</div>
+    </div>
+</div>
+
+<script>
+    const FIREBASE_DB_URL = "https://curly-salon-default-rtdb.europe-west1.firebasedatabase.app";
+
+    const salonConfig = {
+        name: "صالون كيرلي",
+        hours: "مواعيد العمل: من 12:00 ظهراً إلى 1:00 بعد منتصف الليل"
+    };
+
+    const barbers = [
+        { id: 1, name: "حسام", pass: "800900" },
+        { id: 2, name: "ميدو", pass: "800900" },
+        { id: 3, name: "أحمد", pass: "800800" },
+        { id: 4, name: "محمود", pass: "900900" },
+        { id: 5, name: "علي", pass: "800900" }
+    ];
+
+    let selectedBarber = null;
+    let currentLoggedBarber = null;
+    let bookings = [];
+    let pollInterval = null;
+
+    document.getElementById('salon-name').innerText = salonConfig.name;
+    document.getElementById('working-hours').innerText = salonConfig.hours;
+
+    const grid = document.getElementById('customer-barbers-list');
+    const select = document.getElementById('barber-select');
+
+    barbers.forEach(b => {
+        const btn = document.createElement('button');
+        btn.className = 'barber-btn';
+        btn.innerText = b.name;
+        btn.onclick = () => selectBarberForBooking(b, btn);
+        grid.appendChild(btn);
+
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.innerText = b.name;
+        select.appendChild(opt);
+    });
+
+    function isConfigured() {
+        return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes("PUT_YOUR_FIREBASE_DATABASE_URL_HERE");
+    }
+
+    async function fetchBookings() {
+        if (!isConfigured()) {
+            document.getElementById('sync-status').innerText = "⚠ لم يتم ربط رابط Firebase بعد (وضع محلي مؤقت)";
+            document.getElementById('sync-status').style.color = "#facc15";
+            bookings = JSON.parse(localStorage.getItem('curly_salon_bookings')) || [];
+            refreshActiveViews();
+            return;
+        }
+
+        try {
+            const res = await fetch(`${FIREBASE_DB_URL}/bookings.json`);
+            const data = await res.json();
+            if (!data) {
+                bookings = [];
+            } else {
+                bookings = Object.keys(data).map(key => ({
+                    firebaseKey: key,
+                    ...data[key]
+                }));
+            }
+            document.getElementById('sync-status').innerText = "● متصل بنظام الحجز المباشر";
+            document.getElementById('sync-status').style.color = "#4ade80";
+            refreshActiveViews();
+        } catch (err) {
+            document.getElementById('sync-status').innerText = "● مشكلة في الاتصال بالشبكة";
+            document.getElementById('sync-status').style.color = "#f87171";
+        }
+    }
+
+    function refreshActiveViews() {
+        if (!document.getElementById('customer-screen').classList.contains('hidden')) {
+            renderCustomerBookings();
+        }
+        if (currentLoggedBarber && !document.getElementById('barber-dashboard').classList.contains('hidden')) {
+            renderBarberBookings();
+        }
+    }
+
+    function showScreen(screenId) {
+        ['role-screen', 'customer-screen', 'barber-login-screen', 'barber-dashboard'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+        document.getElementById(screenId).classList.remove('hidden');
+        fetchBookings();
+    }
+
+    function selectBarberForBooking(barber, btnElement) {
+        selectedBarber = barber;
+        document.querySelectorAll('.barber-btn').forEach(b => b.classList.remove('selected'));
+        btnElement.classList.add('selected');
+        document.getElementById('selected-barber-name').innerText = barber.name;
+        document.getElementById('booking-form').classList.remove('hidden');
+    }
+
+    async function submitBooking() {
+        const name = document.getElementById('cust-name').value.trim();
+        const phone = document.getElementById('cust-phone').value.trim();
+        const time = document.getElementById('cust-time').value;
+
+        if (!selectedBarber || !name || !phone || !time) {
+            alert("من فضلك املا كل البيانات واختار الصنايعي والوقت!");
+            return;
+        }
+
+        const newBooking = {
+            id: Date.now(),
+            barberId: selectedBarber.id,
+            barberName: selectedBarber.name,
+            custName: name,
+            custPhone: phone,
+            time: time,
+            status: 'pending'
+        };
+
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.innerText = "جاري الإرسال...";
+
+        if (!isConfigured()) {
+            bookings.push(newBooking);
+            localStorage.setItem('curly_salon_bookings', JSON.stringify(bookings));
+            alert(`تم إرسال طلب الحجز لـ ${selectedBarber.name} بنجاح!`);
+        } else {
+            try {
+                await fetch(`${FIREBASE_DB_URL}/bookings.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newBooking)
+                });
+                alert(`تم إرسال طلب الحجز لـ ${selectedBarber.name} بنجاح! في انتظار التأكيد.`);
+            } catch (e) {
+                alert("حدث خطأ أثناء إرسال الحجز، تأكد من الإنترنت.");
+            }
+        }
+
+        btn.disabled = false;
+        btn.innerText = "إرسال طلب الحجز";
+        document.getElementById('cust-name').value = '';
+        document.getElementById('cust-time').value = '';
+        fetchBookings();
+    }
+
+    function renderCustomerBookings() {
+        const container = document.getElementById('customer-bookings-status');
+        container.innerHTML = '';
+        if (bookings.length === 0) {
+            container.innerHTML = '<p style="color:#666; font-size:13px;">مفيش حجوزات مسجلة حالياً.</p>';
+            return;
+        }
+
+        bookings.slice().reverse().forEach(b => {
+            let statusText = 'قيد الانتظار ⏳';
+            let statusClass = 'status-pending';
+            if (b.status === 'confirmed') { statusText = 'تم التأكيد ✅'; statusClass = 'status-confirmed'; }
+            if (b.status === 'rejected') { statusText = 'مرفوض / الميعاد مشغول ❌'; statusClass = 'status-rejected'; }
+
+            container.innerHTML += `
+                <div class="booking-card">
+                    <strong>الحلاق: ${b.barberName}</strong> | الساعة: ${b.time}<br>
+                    الاسم: ${b.custName}<br>
+                    <span class="status-badge ${statusClass}">${statusText}</span>
+                </div>
+            `;
+        });
+    }
+
+    function loginBarber() {
+        const barberId = parseInt(document.getElementById('barber-select').value);
+        const pass = document.getElementById('barber-pass').value;
+        const barber = barbers.find(b => b.id === barberId);
+
+        if (barber && barber.pass === pass) {
+            currentLoggedBarber = barber;
+            document.getElementById('barber-pass').value = '';
+            document.getElementById('logged-barber-name').innerText = barber.name;
+            showScreen('barber-dashboard');
+        } else {
+            alert("الباسوورد غلط! حاول تاني.");
+        }
+    }
+
+    function logoutBarber() {
+        currentLoggedBarber = null;
+        showScreen('role-screen');
+    }
+
+    function renderBarberBookings() {
+        const container = document.getElementById('barber-bookings-list');
+        container.innerHTML = '';
+        const myBookings = bookings.filter(b => b.barberId === currentLoggedBarber.id);
+
+        if (myBookings.length === 0) {
+            container.innerHTML = '<p style="color:#666;">مفيش حجوزات جديدة ليك حالياً.</p>';
+            return;
+        }
+
+        myBookings.slice().reverse().forEach(b => {
+            const keyArg = b.firebaseKey ? `'${b.firebaseKey}'` : b.id;
+            let actions = '';
+            if (b.status === 'pending') {
+                actions = `
+                    <div class="action-btns">
+                        <button style="background: var(--success);" onclick="updateStatus(${keyArg}, 'confirmed')">تأكيد الحجز ✔</button>
+                        <button style="background: var(--danger);" onclick="updateStatus(${keyArg}, 'rejected')">رفض ✖</button>
+                    </div>
+                `;
+            } else {
+                actions = `<div style="margin-top:8px; color: var(--gold); font-weight:bold;">الحالة: ${b.status === 'confirmed' ? 'مؤكد ✅' : 'مرفوض ❌'}</div>`;
+            }
+
+            container.innerHTML += `
+                <div class="booking-card">
+                    <strong>الزبون: ${b.custName}</strong> (${b.custPhone})<br>
+                    الميعاد المطلوب: <strong>${b.time}</strong>
+                    ${actions}
+                </div>
+            `;
+        });
+    }
+
+    async function updateStatus(keyOrId, newStatus) {
+        if (!isConfigured()) {
+            const index = bookings.findIndex(b => b.id === keyOrId);
+            if (index !== -1) {
+                bookings[index].status = newStatus;
+                localStorage.setItem('curly_salon_bookings', JSON.stringify(bookings));
+                renderBarberBookings();
+            }
+            return;
+        }
+
+        try {
+            await fetch(`${FIREBASE_DB_URL}/bookings/${keyOrId}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+            fetchBookings();
+        } catch (e) {
+            alert("تعذر تحديث حالة الحجز، حاول مرة أخرى.");
+        }
+    }
+
+    fetchBookings();
+    pollInterval = setInterval(fetchBookings, 5000);
+</script>
+
+</body>
+</html>
