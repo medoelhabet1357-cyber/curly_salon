@@ -56,6 +56,10 @@ input:focus,select:focus{border-color:var(--gold)}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;z-index:99}
 #modal img{max-width:100%;max-height:80vh;border-radius:12px;border:1px solid var(--gold)}
 #preview{margin-top:8px;max-width:180px;max-height:220px;border-radius:10px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{border:1px solid var(--border);padding:8px 4px;text-align:center}
+th{color:var(--gold)}
+tr.total td{font-weight:700;background:var(--card-2)}
 .hidden,#modal.hidden{display:none}
 </style>
 </head>
@@ -136,6 +140,12 @@ input:focus,select:focus{border-color:var(--gold)}
         <button class="btn-sm" data-filter="confirmed">مؤكدة</button>
         <button class="btn-sm" data-filter="rejected">ملغاة</button>
       </div>
+    </div>
+    <div id="reportCard" class="card hidden">
+      <h3>📊 العرابين اللي وصلت</h3>
+      <label for="reportDay">اليوم (حسب يوم تأكيد وصول الفلوس)</label>
+      <input id="reportDay" type="date">
+      <div id="reportTable"></div>
     </div>
     <div class="card">
       <h3>طلبات الحجز الخاصة بيك</h3>
@@ -471,13 +481,21 @@ function renderBarber() {
 }
 function renderActions(card, id) {
   const b = card.booking, buttons = [];
-  const act = (text, cls, question, status, depositStatus) => buttons.push(button(text, cls, () => {
+  const act = (text, cls, question, status, depositStatus) => buttons.push(button(text, cls, async () => {
     if (!confirm(question)) return;
     const u = {};
     u[`bookings/${id}/status`] = status;
     u[`bookings/${id}/depositStatus`] = depositStatus;
     if (status === "rejected" && b.status !== "rejected") u[`slots/${b.barberUid}/${b.date}/${b.slotKey}`] = null;
-    staffDb.ref().update(u).catch(() => alert("التعديل ما اتحفظش."));
+    try {
+      // سجل العرابين: بيفضل محفوظ حتى بعد ما الحجز نفسه يتمسح
+      const money = { verified: "received", refund_required: "refund_due", refunded: "refunded" }[depositStatus];
+      if (money) {
+        const old = (await staffDb.ref(`deposits/${id}`).once("value")).val();
+        u[`deposits/${id}`] = { barberUid: b.barberUid, day: old ? old.day : today(), status: money };
+      }
+      await staffDb.ref().update(u);
+    } catch (e) { console.error(e); alert("التعديل ما اتحفظش."); }
   }));
   if (b.status === "pending") {
     act("تأكيد وصول العربون", "btn-ok btn-sm", "اتأكدت من المحفظة إن الفلوس وصلت؟", "confirmed", "verified");
@@ -522,7 +540,51 @@ document.querySelectorAll("[data-filter]").forEach(btn => btn.addEventListener("
   document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("active", x === btn));
   renderBarber();
 }));
+/* ---------- تقرير العرابين (لصاحب الصالون بس) ---------- */
+const today = () => isoDate(businessDays()[0]);
+let reportQuery = null;
+function watchReport() {
+  if (reportQuery) reportQuery.off();
+  $("reportTable").replaceChildren();
+  reportQuery = staffDb.ref("deposits").orderByChild("day").equalTo($("reportDay").value);
+  reportQuery.on("value", s => drawReport(Object.values(s.val() || {})), e => console.error(e));
+}
+function drawReport(entries) {
+  const table = el("table");
+  const addRow = (cells, tag, cls) => {
+    const tr = el("tr", cls);
+    cells.forEach(c => tr.append(el(tag, "", String(c))));
+    table.append(tr);
+  };
+  addRow(["الحلاق", "مؤكدين", "المبلغ", "لسه هيترد", "اترد"], "th");
+  const total = [0, 0, 0];
+  const uids = new Set([...Object.keys(barbers), ...entries.map(x => x.barberUid)]);
+  uids.forEach(uid => {
+    const mine = entries.filter(x => x.barberUid === uid);
+    const n = ["received", "refund_due", "refunded"].map(k => mine.filter(x => x.status === k).length);
+    n.forEach((v, i) => total[i] += v);
+    addRow([barbers[uid] ? barbers[uid].name : "غير معروف", n[0], `${n[0] * DEPOSIT} ج`, n[1], n[2]], "td");
+  });
+  addRow(["الإجمالي", total[0], `${total[0] * DEPOSIT} ج`, total[1], total[2]], "td", "total");
+  $("reportTable").replaceChildren(table,
+    el("p", "sub", `المفروض يكون في المحفظة من عرابين اليوم ده: ${(total[0] + total[1]) * DEPOSIT} جنيه (منهم ${total[1] * DEPOSIT} لازم تترد).`));
+}
+async function checkAdmin(uid) {
+  try {
+    const admin = (await staffDb.ref(`admins/${uid}`).once("value")).val() === true;
+    if (!admin || staffUid !== uid) return;
+    $("reportDay").value = today();
+    $("reportCard").classList.remove("hidden");
+    watchReport();
+  } catch (e) { console.warn(e); }
+}
+$("reportDay").addEventListener("change", watchReport);
+
 function stopBarber() {
+  if (reportQuery) reportQuery.off();
+  reportQuery = null;
+  $("reportCard").classList.add("hidden");
+  $("reportTable").replaceChildren();
   if (barberQuery) barberQuery.off();
   barberQuery = null; knownIds = null; barberBookings = {}; cleaning.clear();
   barberCards.forEach(c => c.destroy()); barberCards.clear();
@@ -531,6 +593,7 @@ function startBarber() {
   if (!staffUid || !barbers[staffUid] || barberQuery) return;
   $("welcome").textContent = `أهلاً يا ${barbers[staffUid].name}`;
   show("dashboardScreen");
+  checkAdmin(staffUid);
   barberQuery = staffDb.ref("bookings").orderByChild("barberUid").equalTo(staffUid);
   barberQuery.on("value", s => {
     barberBookings = s.val() || {};
