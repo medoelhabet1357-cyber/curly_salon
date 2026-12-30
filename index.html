@@ -7,6 +7,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap">
 <style>
 :root{--bg:#0d0d0f;--card:#17171b;--card-2:#202026;--gold:#d4af37;--text:#f5f5f7;--muted:#a1a1aa;--border:rgba(255,255,255,.09)}
 *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
@@ -61,6 +62,60 @@ th,td{border:1px solid var(--border);padding:8px 4px;text-align:center}
 th{color:var(--gold)}
 tr.total td{font-weight:700;background:var(--card-2)}
 .hidden,#modal.hidden{display:none}
+
+/* ===== الشكل ===== */
+:root{--bg:#0b0b0d;--card:#151518;--card-2:#1e1e23;--gold:#d9b45a;--gold-hi:#f3dc9b;--text:#f6f3ec;--muted:#a8a39a;--border:rgba(243,220,155,.12)}
+*{font-family:Cairo,system-ui,"Segoe UI",Tahoma,sans-serif}
+html{background:var(--bg)}
+body{background:radial-gradient(900px 480px at 50% -120px,rgba(217,180,90,.20),transparent 70%) no-repeat,var(--bg);min-height:100vh;line-height:1.6}
+.container{max-width:640px}
+
+/* الهيدر */
+.header{position:relative;overflow:hidden;text-align:center;padding:30px 18px 20px;border-radius:24px;background:linear-gradient(160deg,#1d1a13,#111114 65%);border:1px solid rgba(217,180,90,.3);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.header::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:repeating-linear-gradient(115deg,var(--gold) 0 14px,#f6f3ec 14px 28px,#8d2f36 28px 42px)}
+.header h1{font-size:34px;font-weight:900;margin:0 0 4px;background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,#a97f2c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.header h1::before{content:"✂";display:block;width:58px;height:58px;margin:0 auto 8px;border-radius:50%;font-size:28px;line-height:56px;color:var(--gold);-webkit-text-fill-color:var(--gold);border:1px solid rgba(217,180,90,.5);background:rgba(217,180,90,.08)}
+.header .sub{font-size:13px;max-width:420px;margin:6px auto}
+
+/* الكروت */
+.card{border-radius:20px;padding:20px;background:linear-gradient(180deg,#18181c,#131316);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.card h3{font-size:18px;font-weight:700;margin-bottom:12px}
+#homeScreen{text-align:center}
+#homeScreen .grid-2{grid-template-columns:1fr}
+#homeScreen button{padding:18px;font-size:17px;border-radius:16px}
+
+/* الأزرار والخانات */
+button{border-radius:14px;transition:transform .15s,filter .15s,border-color .15s}
+button:not(:disabled):hover{filter:brightness(1.1);border-color:rgba(217,180,90,.45)}
+button:not(:disabled):active{transform:scale(.97)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+.btn-gold{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,#b68c36);color:#17130a;font-weight:700;border-color:transparent;box-shadow:0 6px 18px rgba(217,180,90,.22)}
+.btn-sm{border-radius:999px;padding:7px 14px}
+#submitBtn{padding:15px;font-size:16px}
+label{font-weight:600;margin-top:14px}
+input,select{padding:13px 14px;border-radius:14px;background:#101013;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{box-shadow:0 0 0 3px rgba(217,180,90,.18)}
+
+/* الأيام والساعات */
+.days{display:flex;overflow-x:auto;padding-bottom:6px}
+.days button{flex:0 0 86px;padding:12px 6px;border-radius:16px}
+.slots{grid-template-columns:repeat(auto-fill,minmax(94px,1fr))}
+.slots button{min-height:48px;border-radius:12px}
+.days button.active,.slots button.active{background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:#17130a;border-color:transparent}
+
+.deposit-box{border-radius:18px;padding:16px;margin-top:18px}
+.wallet-row{padding:12px 14px;border:1px dashed rgba(217,180,90,.5);border-radius:14px}
+#shopWallet{font-size:20px;letter-spacing:1.5px;direction:ltr}
+
+.booking{border-radius:18px;padding:15px}
+.info{border-radius:12px}
+th{background:rgba(217,180,90,.08)}
+
+/* كارت الهدايا */
+.stamp{border-radius:50%!important}
+.stamp.done{box-shadow:0 0 0 4px rgba(217,180,90,.16)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -112,7 +167,7 @@ tr.total td{font-weight:700;background:var(--card-2)}
     </form>
     <div class="card">
       <h3>حجوزاتك</h3>
-      <p class="sub">حجوزاتك بتظهر على نفس الموبايل ونفس المتصفح اللي حجزت منه. ما تمسحش بيانات المتصفح قبل ميعادك.</p>
+      <p class="sub">حجوزاتك مربوطة بحسابك، ادخل بنفس رقمك وكلمة السر من أي موبايل.</p>
       <div id="clientList"></div>
       <p id="clientEmpty" class="sub">مفيش حجوزات لحد دلوقتي.</p>
     </div>
@@ -647,6 +702,228 @@ setInterval(() => {
   if (!$("clientScreen").classList.contains("hidden")) { renderPicker(); renderClient(); }
   if (barberQuery) { renderBarber(); cleanup(); }
 }, 60000);
+</script>
+<script>
+// حسابات الزباين + كارت الهدايا + عجلة الحظ
+(() => {
+  // ترتيب الهدايا لازم يفضل 5 زي ما هو (القواعد مش محتاجة تتغير لو غيرت الأسامي)
+  const PRIZES = ["سشوار مجاني", "بخار مجاني", "تنظيف بشرة مجاني", "حلاقة مجانية", "حظ أوفر المرة القادمة"];
+  const COLORS = ["#d4af37", "#2f6f6a", "#8a3f5c", "#3b5b92", "#55555f"];
+  const prizeIndex = ts => ts % PRIZES.length;
+  const stampTime = () => firebase.database.ServerValue.TIMESTAMP;
+
+  document.head.append(el("style", "", `
+    .stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:270px;margin:12px auto}
+    .stamp,.gift{aspect-ratio:1;border:2px dashed rgba(212,175,55,.5);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted)}
+    .stamp.done{background:var(--gold);color:#111;border-style:solid;font-weight:800}
+    .gift{width:86px;margin:0 auto;font-size:40px}
+    .gift.ready{border-style:solid;background:rgba(212,175,55,.2)}
+    .wheel-wrap{position:relative;width:240px;margin:14px auto}
+    .wheel{width:240px;height:240px;border-radius:50%;border:5px solid var(--gold);transition:transform 4s cubic-bezier(.15,.7,.1,1);position:relative}
+    .wheel span{position:absolute;left:50%;top:50%;width:90px;margin:-16px 0 0 -45px;text-align:center;font-size:11px;font-weight:700;color:#fff}
+    .pointer{position:absolute;top:-12px;left:50%;margin-left:-12px;font-size:24px;z-index:2;color:#fff}
+    .center{text-align:center}`));
+
+  /* ---------- حساب الزبون ---------- */
+  const account = el("div", "card");
+  const card = el("div", "card hidden");
+  const bookingForm = $("bookingForm");
+  bookingForm.before(account, card);
+  account.style.marginTop = "10px";
+  bookingForm.classList.add("hidden");
+  // الاسم والتليفون بيتملوا من الحساب
+  ["clientName", "clientPhone"].forEach(id => {
+    $(id).classList.add("hidden");
+    document.querySelector(`label[for="${id}"]`).classList.add("hidden");
+  });
+
+  let profile = null, cardRef = null, spinning = false, busy = false;
+
+  function field(type, placeholder) {
+    const i = el("input"); i.type = type; i.placeholder = placeholder; i.style.marginTop = "8px";
+    return i;
+  }
+  function drawAccount() {
+    account.replaceChildren();
+    bookingForm.classList.toggle("hidden", !profile);
+    if (profile) {
+      const row = el("div", "row between");
+      row.append(el("strong", "", `أهلاً يا ${profile.name} (${profile.phone})`),
+        button("خروج من الحساب", "btn-sm", () => clientAuth.signOut()));
+      account.append(row);
+      return;
+    }
+    const name = field("text", "اسمك (للحساب الجديد بس)"), phone = field("tel", "رقم تليفونك"), pass = field("password", "كلمة سر من 6 حروف أو أرقام");
+    name.maxLength = 40;
+    const submit = async isNew => {
+      const p = normalizePhone(phone.value), n = name.value.trim();
+      if (busy) return;
+      if (!validPhone(p)) return alert("اكتب رقم تليفون صحيح.");
+      if (pass.value.length < 6) return alert("كلمة السر لازم 6 على الأقل.");
+      if (isNew && !n) return alert("اكتب اسمك.");
+      const email = `${p}@curly-client.com`;
+      busy = true;
+      try {
+        if (isNew) {
+          let user = clientAuth.currentUser;
+          if (!user) return alert("استنى ثواني لحد ما نتصل.");
+          if (user.isAnonymous) {
+            // بنحول الجلسة الحالية لحساب، فالحجوزات القديمة على الموبايل تفضل موجودة
+            user = (await user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email, pass.value))).user;
+          }
+          await user.getIdToken(true); // عشان القواعد تشوف الحساب الجديد
+          await clientDb.ref(`users/${user.uid}`).set({ name: n, phone: p });
+          loadProfile(user);
+        } else {
+          await clientAuth.signInWithEmailAndPassword(email, pass.value);
+        }
+      } catch (e) {
+        console.error(e);
+        alert(e.code === "auth/email-already-in-use" ? "الرقم ده عنده حساب، دوس دخول." :
+          isNew ? "الحساب ما اتعملش، حاول تاني." : "الرقم أو كلمة السر غلط.");
+      } finally { busy = false; }
+    };
+    account.append(el("h3", "", "حسابك"), el("p", "sub", "سجّل مرة واحدة، وبعد كده تحجز من غير ما تكتب بياناتك، وتجمع كارت الهدايا."),
+      phone, pass, name, el("div", "row actions"));
+    account.lastChild.append(button("حساب جديد", "btn-gold", () => submit(true)), button("عندي حساب: دخول", "", () => submit(false)));
+  }
+  async function loadProfile(user) {
+    if (cardRef) cardRef.off();
+    cardRef = null; profile = null;
+    card.classList.add("hidden");
+    if (user && !user.isAnonymous) {
+      profile = (await clientDb.ref(`users/${user.uid}`).once("value")).val();
+    }
+    drawAccount();
+    if (!profile) return;
+    cardRef = clientDb.ref(`loyalty/${user.uid}/card`);
+    cardRef.on("value", s => { if (!spinning) drawCard(s.val() || {}, user.uid); });
+  }
+  clientAuth.onAuthStateChanged(user => loadProfile(user).catch(e => console.error(e)));
+  // قبل ما الموقع يبعت الحجز: لازم حساب، وبنحط الاسم والرقم منه
+  document.addEventListener("submit", e => {
+    if (e.target !== bookingForm) return;
+    if (!profile) { e.preventDefault(); e.stopPropagation(); return alert("اعمل حساب الأول."); }
+    $("clientName").value = profile.name;
+    $("clientPhone").value = profile.phone;
+  }, true);
+
+  /* ---------- الكارت والعجلة ---------- */
+  function wheel() {
+    const wrap = el("div", "wheel-wrap"), disc = el("div", "wheel");
+    const step = 360 / PRIZES.length;
+    disc.style.background = `conic-gradient(${COLORS.map((c, i) => `${c} ${i * step}deg ${(i + 1) * step}deg`).join(",")})`;
+    PRIZES.forEach((p, i) => {
+      const label = el("span", "", p);
+      label.style.transform = `rotate(${(i + 0.5) * step}deg) translateY(-72px)`;
+      disc.append(label);
+    });
+    wrap.append(el("div", "pointer", "▼"), disc);
+    return { wrap, disc, angle: i => 360 - (i + 0.5) * step };
+  }
+  function drawCard(data, uid) {
+    let count = 0;
+    const grid = el("div", "stamps");
+    for (let i = 1; i <= 9; i++) {
+      const done = !!data[`s${i}`];
+      if (done) count++;
+      grid.append(el("div", "stamp" + (done ? " done" : ""), done ? "✓" : i));
+    }
+    const full = count === 9;
+    card.classList.remove("hidden");
+    card.replaceChildren(el("h3", "center", "🎁 كارت الهدايا"), grid,
+      el("div", "gift" + (full ? " ready" : ""), "🎁"),
+      el("p", "sub center", full ? "الكارت اتملى!" : `فاضل ${9 - count} حجز مؤكد وتلف عجلة الحظ.`));
+    if (data.spin) {
+      const w = wheel(), i = prizeIndex(data.spin);
+      w.disc.style.transition = "none"; w.disc.style.transform = `rotate(${w.angle(i)}deg)`;
+      card.append(w.wrap, el("h3", "center", `النتيجة: ${PRIZES[i]}`),
+        el("p", "sub center", "وري الشاشة دي للحلاق، وبعد ما يستلم طلبك هيبدأ كارت جديد."));
+    } else if (full) {
+      const w = wheel();
+      const spin = button("لف العجلة 🎡", "btn-gold", async () => {
+        spinning = true; spin.disabled = true;
+        try {
+          await clientDb.ref().update({
+            [`loyalty/${uid}/card/spin`]: stampTime(),
+            [`rewards/${uid}`]: { name: profile.name, phone: profile.phone, ts: stampTime() }
+          });
+          const saved = (await cardRef.once("value")).val();
+          w.disc.style.transform = `rotate(${360 * 5 + w.angle(prizeIndex(saved.spin))}deg)`;
+          setTimeout(() => { spinning = false; drawCard(saved, uid); }, 4500);
+        } catch (e) { console.error(e); spinning = false; spin.disabled = false; alert("حصلت مشكلة، حاول تاني."); }
+      });
+      spin.style.width = "100%";
+      card.append(w.wrap, spin);
+    }
+  }
+
+  /* ---------- جهة الحلاق ---------- */
+  const rewards = el("div", "card hidden");
+  $("dashboardScreen").prepend(rewards);
+  let staffRefs = [], latest = {}, running = false, again = false, known = null;
+
+  // بيعلّم خانة لكل حجز مؤكد مرة واحدة، ويشيلها لو الحجز اتلغى
+  async function sync() {
+    if (running) { again = true; return; }
+    running = true;
+    for (const [id, b] of Object.entries(latest)) {
+      try {
+        if (b.status === "confirmed") {
+          if ((await staffDb.ref(`stamped/${id}`).once("value")).exists()) continue;
+          const data = (await staffDb.ref(`loyalty/${b.clientUid}/card`).once("value")).val() || {};
+          const n = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(i => !data[`s${i}`]);
+          if (!n) continue; // الكارت مليان: هتتحسب في الكارت الجديد
+          await staffDb.ref().update({ [`loyalty/${b.clientUid}/card/s${n}`]: id, [`stamped/${id}`]: true });
+        } else if (b.status === "rejected") {
+          const data = (await staffDb.ref(`loyalty/${b.clientUid}/card`).once("value")).val() || {};
+          const key = Object.keys(data).find(k => data[k] === id);
+          if (key && !data.spin) await staffDb.ref(`loyalty/${b.clientUid}/card/${key}`).remove();
+        }
+      } catch (e) { console.warn(e); }
+    }
+    running = false;
+    if (again) { again = false; sync(); }
+  }
+  function drawRewards(all) {
+    const list = Object.entries(all);
+    rewards.classList.toggle("hidden", !list.length);
+    rewards.replaceChildren(el("h3", "", "🎁 هدايا الزباين"), ...list.map(([uid, r]) => {
+      const box = el("div", "booking");
+      const lucky = prizeIndex(r.ts) !== PRIZES.length - 1;
+      box.append(el("strong", "", `${r.name} (${r.phone})`), el("p", "", lucky ? `ليه: ${PRIZES[prizeIndex(r.ts)]}` : "طلعله: حظ أوفر المرة القادمة"),
+        button(lucky ? "تم تسليم الهدية" : "ابدأ كارت جديد", "btn-ok btn-sm", () => {
+          if (!confirm("متأكد؟ الكارت هيبدأ من الأول.")) return;
+          staffDb.ref().update({ [`loyalty/${uid}/card`]: null, [`rewards/${uid}`]: null })
+            .then(sync, () => alert("التعديل ما اتحفظش."));
+        }));
+      return box;
+    }));
+  }
+  staffAuth.onAuthStateChanged(async user => {
+    staffRefs.forEach(r => r.off());
+    staffRefs = []; latest = {}; known = null;
+    rewards.classList.add("hidden");
+    if (!user || !(await staffDb.ref(`barbers/${user.uid}`).once("value")).exists()) return;
+    const mine = staffDb.ref("bookings").orderByChild("barberUid").equalTo(user.uid);
+    const gifts = staffDb.ref("rewards");
+    staffRefs = [mine, gifts];
+    mine.on("value", s => { latest = s.val() || {}; sync(); });
+    gifts.on("value", s => {
+      const all = s.val() || {};
+      const fresh = Object.entries(all).filter(([k]) => known && !known.has(k));
+      known = new Set(Object.keys(all));
+      drawRewards(all);
+      fresh.forEach(([, r]) => {
+        beep();
+        try {
+          if (window.Notification && Notification.permission === "granted")
+            new Notification("🎁 زبون ليه هدية", { body: `${r.name}: ${PRIZES[prizeIndex(r.ts)]}` });
+        } catch (e) {}
+      });
+    }, e => console.warn(e));
+  });
+})();
 </script>
 </body>
 </html>
