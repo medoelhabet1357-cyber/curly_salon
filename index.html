@@ -1,1150 +1,589 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>صالون كيرلي - حجز المواعيد</title>
-  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
-  <style>
-    :root {
-      --bg: #0d0d0f;
-      --card: #17171b;
-      --card-2: #202026;
-      --gold: #d4af37;
-      --gold-soft: rgba(212, 175, 55, 0.14);
-      --text: #f5f5f7;
-      --muted: #a1a1aa;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
-      --border: rgba(255, 255, 255, 0.09);
-    }
-
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      padding-bottom: 60px;
-    }
-
-    .container { max-width: 720px; margin: 0 auto; }
-    .header {
-      background: linear-gradient(145deg, #1b1811, #131317);
-      border: 1px solid rgba(212, 175, 55, 0.28);
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .header h1 { margin: 0 0 6px; color: var(--gold); font-size: 24px; }
-    .sub { color: var(--muted); font-size: 13px; margin: 4px 0; }
-    .status-dot {
-      display: inline-flex; align-items: center; gap: 7px;
-      font-size: 12px; color: #86efac; margin-top: 8px;
-      background: rgba(34, 197, 94, 0.1); padding: 5px 10px; border-radius: 999px;
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    .deposit-box {
-      background: rgba(212, 175, 55, 0.09);
-      border: 1px solid rgba(212, 175, 55, 0.35);
-      border-radius: 14px;
-      padding: 13px;
-      margin-top: 12px;
-    }
-    .deposit-title {
-      color: var(--gold);
-      font-weight: 700;
-      font-size: 14px;
-      margin-bottom: 6px;
-    }
-    .wallet-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      background: #121216;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin: 8px 0;
-    }
-    .wallet-num {
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: 0.5px;
-      color: #fff;
-    }
-
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    button {
-      cursor: pointer;
-      border: none;
-      border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      transition: 0.15s ease;
-    }
-    button:active { transform: scale(0.98); }
-
-    .btn-gold { background: var(--gold); color: #111; }
-    .btn-dark { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
-    .btn-bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .btn-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
-
-    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 5px; }
-    input, select, textarea {
-      width: 100%;
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 10px 12px;
-      font-size: 14px;
-      outline: none;
-    }
-    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
-
-    .days-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .day-btn {
-      padding: 8px 6px;
-      font-size: 11.5px;
-      line-height: 1.35;
-      border-radius: 10px;
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      text-align: center;
-    }
-    .day-btn.active { background: var(--gold); color: #111; border-color: var(--gold); }
-
-    .slots {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .slot-btn {
-      padding: 8px 6px;
-      font-size: 12px;
-      border-radius: 10px;
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      line-height: 1.3;
-    }
-    .slot-btn.active { background: var(--gold); color: #111; border-color: var(--gold); }
-    .slot-btn.taken {
-      background: rgba(239, 68, 68, 0.14);
-      color: #f87171;
-      border-color: rgba(239, 68, 68, 0.28);
-      text-decoration: line-through;
-      cursor: not-allowed;
-      opacity: 0.75;
-    }
-    .slot-btn.past {
-      background: rgba(255, 255, 255, 0.03);
-      color: #6b7280;
-      border-color: rgba(255, 255, 255, 0.05);
-      cursor: not-allowed;
-      opacity: 0.55;
-    }
-
-    .screenshot-preview {
-      margin-top: 8px;
-      max-width: 180px;
-      max-height: 220px;
-      border-radius: 10px;
-      border: 1px solid rgba(212, 175, 55, 0.4);
-      display: none;
-      object-fit: cover;
-    }
-
-    .receipt-thumb {
-      margin-top: 8px;
-      max-width: 150px;
-      max-height: 180px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      cursor: pointer;
-      display: block;
-    }
-
-    .booking-item {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px;
-      margin-top: 10px;
-    }
-    .row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .badge {
-      font-size: 11px; padding: 4px 9px; border-radius: 999px; font-weight: 700;
-    }
-    .b-pending { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .b-confirmed { background: rgba(34, 197, 94, 0.18); color: #86efac; }
-    .b-rejected { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-
-    .deposit-info-line {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: #141419;
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-      line-height: 1.5;
-    }
-
-    .chat-box {
-      margin-top: 10px;
-      background: #111115;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      display: none;
-    }
-    .chat-box.open { display: block; }
-    .chat-messages {
-      max-height: 180px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .msg {
-      padding: 7px 10px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      max-width: 85%;
-    }
-    .msg-barber { background: var(--gold-soft); color: #fde68a; align-self: flex-start; }
-    .msg-client { background: #262630; color: var(--text); align-self: flex-end; }
-    .msg-meta { font-size: 10px; opacity: 0.65; margin-top: 2px; }
-
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.85);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9999;
-    }
-    .modal-overlay.open { display: flex; }
-    .modal-content {
-      max-width: 95%;
-      max-height: 90vh;
-      text-align: center;
-    }
-    .modal-content img {
-      max-width: 100%;
-      max-height: 80vh;
-      border-radius: 12px;
-      border: 1px solid var(--gold);
-    }
-
-    .hidden { display: none; }
-    .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صالون كيرلي - حجز المواعيد</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#0d0d0f;--card:#17171b;--card-2:#202026;--gold:#d4af37;--text:#f5f5f7;--muted:#a1a1aa;--border:rgba(255,255,255,.09)}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);padding:16px 16px 60px}
+.container{max-width:720px;margin:0 auto}
+.header{background:linear-gradient(145deg,#1b1811,#131317);border:1px solid rgba(212,175,55,.28);border-radius:18px;padding:18px;margin-bottom:16px}
+.header h1{margin:0 0 6px;color:var(--gold);font-size:24px}
+.sub{color:var(--muted);font-size:13px;margin:4px 0}
+#connStatus{display:inline-block;font-size:12px;margin-top:8px;padding:5px 10px;border-radius:999px;background:rgba(245,158,11,.14);color:#fcd34d}
+#connStatus.on{background:rgba(34,197,94,.12);color:#86efac}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h3{margin-top:0}
+.deposit-box{background:rgba(212,175,55,.09);border:1px solid rgba(212,175,55,.35);border-radius:14px;padding:13px;margin-top:12px}
+.deposit-title{color:var(--gold);font-weight:700;font-size:14px;margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.wallet-row{background:#121216;border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:540px){.grid-2{grid-template-columns:1fr}}
+button{cursor:pointer;border:1px solid var(--border);border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;background:var(--card-2);color:var(--text)}
+button:disabled{cursor:not-allowed;opacity:.55}
+.btn-gold,.active{background:var(--gold);color:#111;border-color:var(--gold)}
+.btn-ok{background:rgba(34,197,94,.16);color:#86efac;border-color:rgba(34,197,94,.35)}
+.btn-bad{background:rgba(239,68,68,.16);color:#fca5a5;border-color:rgba(239,68,68,.35)}
+.btn-warn{background:rgba(245,158,11,.16);color:#fcd34d;border-color:rgba(245,158,11,.35)}
+.btn-sm{padding:7px 10px;font-size:12px;border-radius:9px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input,select{width:100%;background:var(--card-2);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:10px 12px;font-size:14px;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+.days,.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:8px}
+.days button,.slots button{padding:8px 4px;font-size:12px;line-height:1.35}
+.days button.active,.slots button.active{background:var(--gold);color:#111}
+.slots button.taken{background:rgba(239,68,68,.14);color:#f87171;text-decoration:line-through}
+.booking{background:var(--card-2);border:1px solid var(--border);border-radius:14px;padding:13px;margin-top:10px}
+.badge{font-size:11px;padding:4px 9px;border-radius:999px;font-weight:700}
+.b-pending{background:rgba(245,158,11,.18);color:#fcd34d}
+.b-confirmed{background:rgba(34,197,94,.18);color:#86efac}
+.b-rejected{background:rgba(239,68,68,.18);color:#fca5a5}
+.info{margin-top:8px;padding:8px 10px;border-radius:10px;background:#141419;border:1px solid var(--border);font-size:12.5px;line-height:1.6}
+.actions{margin-top:10px}
+.chat{margin-top:10px;background:#111115;border:1px solid var(--border);border-radius:12px;padding:10px}
+.msgs{max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.msg{padding:7px 10px;border-radius:10px;font-size:12.5px;max-width:85%;overflow-wrap:anywhere}
+.msg.barber{background:rgba(212,175,55,.14);color:#fde68a;align-self:flex-start}
+.msg.client{background:#262630;align-self:flex-end}
+.meta{font-size:10px;opacity:.65;margin-top:2px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;z-index:99}
+#modal img{max-width:100%;max-height:80vh;border-radius:12px;border:1px solid var(--gold)}
+#preview{margin-top:8px;max-width:180px;max-height:220px;border-radius:10px}
+.hidden,#modal.hidden{display:none}
+</style>
 </head>
 <body>
 <div class="container">
   <div class="header">
     <h1>صالون كيرلي</h1>
-    <p class="sub">مواعيد العمل: من 12:00 ظهراً إلى 1:00 بعد منتصف الليل • عربون تأكيد الحجز: 50 جنيه فودافون كاش • الحجوزات تُحذف تلقائياً بعد 24 ساعة من ميعادها</p>
-    <div class="status-dot"><span class="dot"></span> متصل بنظام الحجز المباشر</div>
+    <p class="sub">مواعيد العمل: من 12:00 ظهراً إلى 1:00 بعد منتصف الليل • عربون تأكيد الحجز: 50 جنيه فودافون كاش</p>
+    <span id="connStatus">جاري الاتصال...</span>
   </div>
 
-  <!-- شاشة البداية -->
   <div id="homeScreen" class="card">
-    <h3 style="margin-top:0;">أهلاً بك! حدد طريقة الدخول:</h3>
+    <h3>أهلاً بك! حدد طريقة الدخول:</h3>
     <div class="grid-2">
-      <button class="btn-gold" onclick="showScreen('clientScreen')">أنا زبون (عاوز أحجز)</button>
-      <button class="btn-dark" onclick="showScreen('barberLoginScreen')">أنا صنايعي (دخول الطاقم)</button>
+      <button class="btn-gold" data-go="clientScreen">أنا زبون (عاوز أحجز)</button>
+      <button data-go="loginScreen">أنا صنايعي (دخول الطاقم)</button>
     </div>
   </div>
 
-  <!-- شاشة الزبون -->
   <div id="clientScreen" class="hidden">
-    <button class="btn-dark btn-sm" onclick="showScreen('homeScreen')">← رجوع</button>
-
-    <div class="card" style="margin-top:10px;">
-      <h3 style="margin-top:0;">اختار الحلاق اللي تحبه:</h3>
-      <select id="clientBarberSelect" onchange="document.getElementById('selectedTimeInput').value=''; renderTimeSlots();"></select>
-
-      <label>نوع الخدمة</label>
-      <select id="serviceSelect">
-        <option value="حلاقة شعر">حلاقة شعر</option>
-        <option value="شعر ودقن">شعر ودقن</option>
-        <option value="كيرلي / استايلينج">كيرلي / استايلينج</option>
-        <option value="تحديد دقن">تحديد دقن</option>
-        <option value="استشوار">استشوار</option>
-        <option value="فرد بروتين">فرد بروتين</option>
-        <option value="حلاقه عريس">حلاقه عريس</option>
+    <button class="btn-sm" data-go="homeScreen">← رجوع</button>
+    <form id="bookingForm" class="card" style="margin-top:10px" novalidate>
+      <label for="barberSelect">اختار الحلاق اللي تحبه</label>
+      <select id="barberSelect"></select>
+      <label for="service">نوع الخدمة</label>
+      <select id="service">
+        <option>حلاقة شعر</option><option>شعر ودقن</option><option>كيرلي / استايلينج</option><option>تحديد دقن</option>
       </select>
-
-      <label>اسمك إيه؟</label>
-      <input type="text" id="clientName" placeholder="اكتب اسمك" />
-
-      <label>رقم تليفونك (خاص بحجزك وشاتك فقط):</label>
-      <input type="tel" id="clientPhone" placeholder="01xxxxxxxxx" />
-
-      <label>اختار اليوم والتاريخ (خلال الأسبوع):</label>
-      <div id="weekDaysContainer" class="days-grid"></div>
-      <input type="date" id="selectedDateInput" style="margin-top:8px;" onchange="onDateInputChange()" />
-
-      <label>عاوز تحجز الساعة كام؟</label>
-      <input type="text" id="selectedTimeInput" placeholder="اختار من الساعات المتاحة تحت" readonly />
-      <div id="timeSlotsContainer" class="slots"></div>
-
+      <label for="clientName">اسمك إيه؟</label>
+      <input id="clientName" maxlength="40" autocomplete="name" placeholder="اكتب اسمك">
+      <label for="clientPhone">رقم تليفونك</label>
+      <input id="clientPhone" type="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      <label>اختار اليوم</label>
+      <div id="days" class="days"></div>
+      <label>اختار الساعة</label>
+      <div id="slots" class="slots"></div>
       <div class="deposit-box">
         <div class="deposit-title">💳 عربون جدية الحجز: 50 جنيه فودافون كاش</div>
-        <div class="sub">حوّل <strong>50 جنيه</strong> على رقم محفظة الصالون التالي ثم اكتب الرقم اللي حوّلت منه وارفع اسكرين التحويل:</div>
-        <div class="wallet-row">
-          <span class="wallet-num" id="shopWalletDisplay">01035420699</span>
-          <button type="button" class="btn-dark btn-sm" onclick="copyShopWallet()">نسخ الرقم</button>
-        </div>
-
-        <label style="margin-top:6px;">رقم فودافون كاش اللي حوّلت منه الـ 50 جنيه:</label>
-        <input type="tel" id="senderWalletInput" placeholder="مثال: 010xxxxxxxxx" />
-
-        <label style="margin-top:8px;">📸 صورة اسكرين شوت التحويل (إجباري):</label>
-        <input type="file" id="receiptFileInput" accept="image/*" onchange="handleReceiptUpload(event)" />
-        <img id="receiptPreviewImg" class="screenshot-preview" alt="معاينة الاسكرين" />
-        <div id="receiptStatusText" class="sub" style="margin-top:4px;"></div>
-
-        <div class="sub" style="margin-top:6px;">في حال إلغاء الحجز من جانب الحلاق، يتم رد الـ 50 جنيه إلى نفس الرقم المحوَّل منه.</div>
+        <div class="sub">حوّل 50 جنيه على رقم الصالون، وبعدين اكتب رقمك وارفع اسكرين التحويل.</div>
+        <div class="row between wallet-row"><strong id="shopWallet"></strong><button type="button" class="btn-sm" id="copyWallet">نسخ الرقم</button></div>
+        <label for="senderWallet">رقم فودافون كاش اللي حوّلت منه</label>
+        <input id="senderWallet" type="tel" placeholder="01xxxxxxxxx">
+        <label for="receiptFile">📸 اسكرين شوت التحويل (إجباري)</label>
+        <input id="receiptFile" type="file" accept="image/*">
+        <img id="preview" class="hidden" alt="معاينة الاسكرين">
+        <div id="receiptStatus" class="sub"></div>
+        <div class="sub">لو الحلاق لغى الحجز، الـ 50 جنيه بترجع لنفس الرقم.</div>
       </div>
-
-      <button id="submitBookingBtn" class="btn-gold" style="width:100%; margin-top:14px;" onclick="submitBooking()">إرسال طلب الحجز</button>
-    </div>
-
+      <button id="submitBtn" class="btn-gold" style="width:100%;margin-top:14px">إرسال طلب الحجز</button>
+    </form>
     <div class="card">
-      <h4 style="margin:0 0 6px;">حجزك وشاتك الخاص:</h4>
-      <p class="sub">حجوزاتك والشات خاصة بيك أنت والحلاق فقط. اكتب رقم تليفونك لعرض طلباتك ومراسلة الحلاق.</p>
-      <div style="display:flex; gap:8px; margin-top:8px;">
-        <input type="tel" id="lookupPhoneInput" placeholder="اكتب رقم تليفونك لعرض حجزك..." oninput="saveLookupPhoneAndRender()" />
-        <button class="btn-dark btn-sm" onclick="renderClientBookings(true)">عرض</button>
-      </div>
-      <div id="clientBookingsList">اكتب رقم تليفونك أو احجز جديد عشان يظهرلك حجزك وشاتك الخاص.</div>
+      <h3>حجوزاتك</h3>
+      <p class="sub">حجوزاتك بتظهر على نفس الموبايل ونفس المتصفح اللي حجزت منه. ما تمسحش بيانات المتصفح قبل ميعادك.</p>
+      <div id="clientList"></div>
+      <p id="clientEmpty" class="sub">مفيش حجوزات لحد دلوقتي.</p>
     </div>
   </div>
 
-  <!-- شاشة دخول الصنايعية -->
-  <div id="barberLoginScreen" class="hidden">
-    <button class="btn-dark btn-sm" onclick="showScreen('homeScreen')">← رجوع</button>
-    <div class="card" style="margin-top:10px;">
-      <h3 style="margin-top:0;">دخول الصنايعية</h3>
-      <label>اختار اسمك:</label>
-      <select id="loginBarberSelect"></select>
-
-      <label>الباسوورد الخاص بيك:</label>
-      <input type="password" id="barberPasswordInput" placeholder="أدخل كلمة المرور" />
-
-      <button class="btn-gold" style="width:100%; margin-top:14px;" onclick="loginBarber()">دخول</button>
-    </div>
+  <div id="loginScreen" class="hidden">
+    <button class="btn-sm" data-go="homeScreen">← رجوع</button>
+    <form id="loginForm" class="card" style="margin-top:10px">
+      <h3>دخول الصنايعية</h3>
+      <label for="email">الإيميل</label>
+      <input id="email" type="email" autocomplete="username" dir="ltr">
+      <label for="password">الباسوورد</label>
+      <input id="password" type="password" autocomplete="current-password" dir="ltr">
+      <button class="btn-gold" style="width:100%;margin-top:14px">دخول</button>
+    </form>
   </div>
 
-  <!-- لوحة تحكم الصنايعي -->
-  <div id="barberDashboardScreen" class="hidden">
+  <div id="dashboardScreen" class="hidden">
     <div class="card">
-      <div class="row-top">
-        <h3 id="barberWelcomeTitle" style="margin:0;">أهلاً يا ...</h3>
-        <button class="btn-bad btn-sm" onclick="logoutBarber()">خروج</button>
-      </div>
-
-      <div class="filters">
-        <button class="btn-gold btn-sm" id="soundEnableBtn" onclick="enableSoundAlerts()">🔊 تفعيل صوت التنبيه</button>
-        <button class="btn-dark btn-sm" onclick="setBarberFilter('all')">الكل</button>
-        <button class="btn-dark btn-sm" onclick="setBarberFilter('pending')">قيد الانتظار</button>
-        <button class="btn-dark btn-sm" onclick="setBarberFilter('confirmed')">مؤكدة</button>
-        <button class="btn-dark btn-sm" onclick="setBarberFilter('rejected')">ملغاة / مرفوضة</button>
+      <div class="row between"><h3 id="welcome" style="margin:0"></h3><button class="btn-bad btn-sm" id="logoutBtn">خروج</button></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn-gold btn-sm" id="soundBtn">🔊 تفعيل صوت التنبيه</button>
+        <button class="btn-sm active" data-filter="all">الكل</button>
+        <button class="btn-sm" data-filter="pending">قيد الانتظار</button>
+        <button class="btn-sm" data-filter="confirmed">مؤكدة</button>
+        <button class="btn-sm" data-filter="rejected">ملغاة</button>
       </div>
     </div>
-
     <div class="card">
-      <h4 style="margin:0 0 6px;">طلبات الحجز الخاصة بيك:</h4>
-      <div id="barberBookingsList">جاري التحميل...</div>
+      <h3>طلبات الحجز الخاصة بيك</h3>
+      <div id="barberList"></div>
+      <p id="barberEmpty" class="sub">لا توجد طلبات حالياً.</p>
     </div>
   </div>
 </div>
 
-<!-- نافذة عرض الاسكرين بحجم كبير -->
-<div id="imageModal" class="modal-overlay" onclick="closeImageModal()">
-  <div class="modal-content" onclick="event.stopPropagation()">
-    <img id="modalImageTag" src="" alt="اسكرين التحويل" />
-    <div style="margin-top:10px;">
-      <button class="btn-gold btn-sm" onclick="closeImageModal()">إغلاق الصورة</button>
-    </div>
-  </div>
+<div id="modal" class="hidden">
+  <img id="modalImg" alt="اسكرين التحويل">
+  <button class="btn-gold btn-sm" id="closeModal">إغلاق</button>
 </div>
 
 <script>
-  // =========================================================
-  // 1) إعدادات Firebase الخاصة بمشروع صالون كيرلي:
-  // =========================================================
-  const firebaseConfig = {
-    apiKey: "AIzaSyDTK8CmsHeFoPBz0cFnU1yli3FIVB-8_OA",
-    authDomain: "curly-salon.firebaseapp.com",
-    databaseURL: "https://curly-salon-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "curly-salon",
-    storageBucket: "curly-salon.firebasestorage.app",
-    messagingSenderId: "200549369744",
-    appId: "1:200549369744:web:f46596a6fb3e160f849515"
+"use strict";
+const firebaseConfig = {
+  apiKey: "AIzaSyDTK8CmsHeFoPBz0cFnU1yli3FIVB-8_OA",
+  authDomain: "curly-salon.firebaseapp.com",
+  databaseURL: "https://curly-salon-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "curly-salon",
+  storageBucket: "curly-salon.firebasestorage.app",
+  messagingSenderId: "200549369744",
+  appId: "1:200549369744:web:f46596a6fb3e160f849515"
+};
+const SHOP_WALLET = "01035420699";
+const DEPOSIT = 50;
+const DAY_MS = 86400000;
+
+// جلستين منفصلتين: دخول الحلاق ما يمسحش حجوزات الزبون على نفس الجهاز
+const clientApp = firebase.initializeApp(firebaseConfig);
+const staffApp = firebase.initializeApp(firebaseConfig, "staff");
+const clientAuth = clientApp.auth(), clientDb = clientApp.database();
+const staffAuth = staffApp.auth(), staffDb = staffApp.database();
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function button(text, cls, onClick) {
+  const b = el("button", cls, text);
+  b.type = "button";
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+let serverOffset = 0;
+const now = () => Date.now() + serverOffset;
+let barbers = {};
+let clientUid = null, staffUid = null;
+let selectedDate = null, selectedSlot = null, takenSlots = {}, slotsRef = null;
+let receiptData = "", receiptJob = 0, submitting = false;
+
+/* ---------- الوقت ---------- */
+const pad = n => String(n).padStart(2, "0");
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// مفتاح الساعة: 1200 = 12 الظهر ... 2400 = 12 بالليل ... 2500 = 1 بعد نص الليل
+const SLOT_KEYS = [];
+for (let m = 12 * 60; m <= 25 * 60; m += 30) SLOT_KEYS.push(pad(Math.floor(m / 60)) + pad(m % 60));
+function slotLabel(key) {
+  const h = Number(key.slice(0, 2)) % 24;
+  return `${pad(h % 12 || 12)}:${key.slice(2)} ${h >= 12 ? "م" : "ص"}`;
+}
+function slotTime(date, key) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, m - 1, d, Number(key.slice(0, 2)), Number(key.slice(2))).getTime();
+}
+// يوم الشغل بيفضل "النهارده" لحد الساعة 2 الفجر
+function businessDays() {
+  const base = new Date(now() - 2 * 3600000);
+  return Array.from({ length: 7 }, (_, i) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + i));
+}
+
+/* ---------- الأرقام ---------- */
+function normalizePhone(p) {
+  let s = String(p || "")
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660)
+    .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0)
+    .replace(/\D/g, "");
+  return s.replace(/^(0020|20)(?=1\d{9}$)/, "0");
+}
+const validPhone = p => /^01[0125]\d{8}$/.test(p);
+
+/* ---------- التنقل ---------- */
+const SCREENS = ["homeScreen", "clientScreen", "loginScreen", "dashboardScreen"];
+function show(id) {
+  SCREENS.forEach(s => $(s).classList.toggle("hidden", s !== id));
+  if (id === "clientScreen") renderPicker();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+  show(b.dataset.go === "loginScreen" && staffUid && barbers[staffUid] ? "dashboardScreen" : b.dataset.go);
+}));
+
+/* ---------- اختيار اليوم والساعة ---------- */
+function renderPicker() {
+  const days = businessDays();
+  if (!days.some(d => isoDate(d) === selectedDate)) { selectedDate = isoDate(days[0]); selectedSlot = null; watchSlots(); }
+  const names = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  $("days").replaceChildren(...days.map((d, i) => {
+    const iso = isoDate(d);
+    return button(`${i === 0 ? "اليوم" : i === 1 ? "غداً" : names[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`,
+      iso === selectedDate ? "active" : "", () => { selectedDate = iso; selectedSlot = null; watchSlots(); renderPicker(); });
+  }));
+  renderSlots();
+}
+function renderSlots() {
+  if (!selectedDate) return;
+  if (selectedSlot && (takenSlots[selectedSlot] || slotTime(selectedDate, selectedSlot) < now())) selectedSlot = null;
+  $("slots").replaceChildren(...SLOT_KEYS.map(key => {
+    const taken = !!takenSlots[key];
+    const past = slotTime(selectedDate, key) < now();
+    let text = slotLabel(key);
+    if (taken) text += " محجوز"; else if (past) text += " فات"; else if (Number(key) >= 2400) text += " (بعد نص الليل)";
+    const b = button(text, taken ? "taken" : key === selectedSlot ? "active" : "", () => { selectedSlot = key; renderSlots(); });
+    b.disabled = taken || past;
+    return b;
+  }));
+}
+function watchSlots() {
+  if (slotsRef) slotsRef.off();
+  slotsRef = null; takenSlots = {};
+  const barber = $("barberSelect").value;
+  if (!clientUid || !barber || !selectedDate) return;
+  slotsRef = clientDb.ref(`slots/${barber}/${selectedDate}`);
+  slotsRef.on("value", s => { takenSlots = s.val() || {}; renderSlots(); });
+}
+$("barberSelect").addEventListener("change", () => { selectedSlot = null; watchSlots(); renderSlots(); });
+
+/* ---------- اسكرين التحويل ---------- */
+function compress(img) {
+  let scale = Math.min(1, 720 / img.width, 1600 / img.height), quality = 0.7, out;
+  const canvas = document.createElement("canvas");
+  do {
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    out = canvas.toDataURL("image/jpeg", quality);
+    scale *= 0.85; quality = Math.max(0.4, quality - 0.08);
+  } while (out.length > 480000);
+  return out;
+}
+function resetReceipt(message) {
+  receiptData = "";
+  $("preview").classList.add("hidden");
+  $("receiptStatus").textContent = message || "";
+}
+$("receiptFile").addEventListener("change", e => {
+  const file = e.target.files[0], job = ++receiptJob;
+  resetReceipt(file ? "جاري تجهيز الصورة..." : "");
+  if (!file) return;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    if (job !== receiptJob) return;
+    receiptData = compress(img);
+    $("preview").src = receiptData; $("preview").classList.remove("hidden");
+    $("receiptStatus").textContent = "✅ الصورة جاهزة";
   };
+  img.onerror = () => { URL.revokeObjectURL(url); if (job === receiptJob) resetReceipt("الملف ده مش صورة مقروءة، جرب صورة تانية."); };
+  img.src = url;
+});
 
-  // =========================================================
-  // 2) رقم فودافون كاش المحل وقيمة العربون الثابتة:
-  // =========================================================
-  const SHOP_VODAFONE_CASH = "01035420699";
-  const DEPOSIT_AMOUNT_EGP = 50;
+/* ---------- إرسال الحجز ---------- */
+$("shopWallet").textContent = SHOP_WALLET;
+$("copyWallet").addEventListener("click", () => {
+  if (!navigator.clipboard) return alert(`رقم المحفظة: ${SHOP_WALLET}`);
+  navigator.clipboard.writeText(SHOP_WALLET).then(() => alert("تم نسخ الرقم"), () => alert(`رقم المحفظة: ${SHOP_WALLET}`));
+});
+$("bookingForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (submitting) return;
+  const barberUid = $("barberSelect").value;
+  const clientName = $("clientName").value.trim();
+  const clientPhone = normalizePhone($("clientPhone").value);
+  const senderWallet = normalizePhone($("senderWallet").value);
+  const date = selectedDate, slotKey = selectedSlot;
+  if (!clientUid || !barberUid) return alert("لسه بنتصل بالنظام، استنى ثواني.");
+  if (!clientName) return alert("اكتب اسمك.");
+  if (!validPhone(clientPhone)) return alert("رقم التليفون لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.");
+  if (!slotKey || slotTime(date, slotKey) < now()) return alert("اختار ساعة متاحة.");
+  if (!validPhone(senderWallet)) return alert("اكتب رقم فودافون كاش اللي حوّلت منه بشكل صحيح.");
+  if (!receiptData) return alert("ارفع اسكرين شوت التحويل.");
 
-  // =========================================================
-  // 3) أسماء الصنايعية والباسووردات:
-  // =========================================================
-  const BARBERS = {
-    "ميدو": "800900",
-    "حسام": "800900",
-    "احمد": "800800",
-    "محمود": "900900",
-    "علي": "800900"
+  const id = clientDb.ref("bookings").push().key;
+  const update = {};
+  update[`slots/${barberUid}/${date}/${slotKey}`] = { bid: id, uid: clientUid };
+  update[`receipts/${id}`] = receiptData;
+  update[`bookings/${id}`] = {
+    clientUid, barberUid, barberName: barbers[barberUid].name,
+    service: $("service").value, clientName, clientPhone, senderWallet, date, slotKey,
+    time: slotLabel(slotKey), appointmentTimestamp: slotTime(date, slotKey),
+    depositAmount: DEPOSIT, status: "pending", depositStatus: "awaiting_verification",
+    createdAt: firebase.database.ServerValue.TIMESTAMP
   };
-
-  const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
-
-  let db = null;
-  let bookingsRef = null;
-
+  submitting = true; $("submitBtn").disabled = true; $("submitBtn").textContent = "جاري الإرسال...";
   try {
-    firebase.initializeApp(firebaseConfig);
-    db = firebase.database();
-    bookingsRef = db.ref("bookings");
+    await clientDb.ref().update(update);   // كله يتكتب مع بعض أو ما يتكتبش خالص
+    ["clientName", "clientPhone", "senderWallet", "receiptFile"].forEach(i => $(i).value = "");
+    selectedSlot = null; resetReceipt(); renderSlots();
+    alert("تم إرسال طلبك، وهيتأكد بعد ما الحلاق يراجع العربون.");
   } catch (err) {
-    console.error("Firebase init error:", err);
+    console.error(err);
+    alert("الحجز ما اتبعتش. ممكن الميعاد يكون اتحجز حالاً، اختار ميعاد تاني أو راجع الإنترنت.");
+  } finally {
+    submitting = false; $("submitBtn").disabled = false; $("submitBtn").textContent = "إرسال طلب الحجز";
   }
+});
 
-  const TIME_SLOTS = [
-    { label: "12:00 م", hour24: 12, minute: 0 },
-    { label: "12:30 م", hour24: 12, minute: 30 },
-    { label: "01:00 م", hour24: 13, minute: 0 },
-    { label: "01:30 م", hour24: 13, minute: 30 },
-    { label: "02:00 م", hour24: 14, minute: 0 },
-    { label: "02:30 م", hour24: 14, minute: 30 },
-    { label: "03:00 م", hour24: 15, minute: 0 },
-    { label: "03:30 م", hour24: 15, minute: 30 },
-    { label: "04:00 م", hour24: 16, minute: 0 },
-    { label: "04:30 م", hour24: 16, minute: 30 },
-    { label: "05:00 م", hour24: 17, minute: 0 },
-    { label: "05:30 م", hour24: 17, minute: 30 },
-    { label: "06:00 م", hour24: 18, minute: 0 },
-    { label: "06:30 م", hour24: 18, minute: 30 },
-    { label: "07:00 م", hour24: 19, minute: 0 },
-    { label: "07:30 م", hour24: 19, minute: 30 },
-    { label: "08:00 م", hour24: 20, minute: 0 },
-    { label: "08:30 م", hour24: 20, minute: 30 },
-    { label: "09:00 م", hour24: 21, minute: 0 },
-    { label: "09:30 م", hour24: 21, minute: 30 },
-    { label: "10:00 م", hour24: 22, minute: 0 },
-    { label: "10:30 م", hour24: 22, minute: 30 },
-    { label: "11:00 م", hour24: 23, minute: 0 },
-    { label: "11:30 م", hour24: 23, minute: 30 },
-    { label: "12:00 ص", hour24: 0, minute: 0, nextDay: true },
-    { label: "12:30 ص", hour24: 0, minute: 30, nextDay: true },
-    { label: "01:00 ص", hour24: 1, minute: 0, nextDay: true }
-  ];
+/* ---------- صورة التحويل ---------- */
+async function openReceipt(db, id) {
+  try {
+    const src = (await db.ref(`receipts/${id}`).once("value")).val();
+    if (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(src || "")) return alert("لا توجد صورة.");
+    $("modalImg").src = src; $("modal").classList.remove("hidden");
+  } catch (e) { alert("تعذر تحميل الصورة."); }
+}
+const closeModal = () => { $("modal").classList.add("hidden"); $("modalImg").removeAttribute("src"); };
+$("closeModal").addEventListener("click", closeModal);
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
 
-  let allBookings = {};
-  let currentBarber = null;
-  let barberFilter = "all";
-  let soundEnabled = false;
-  let knownPendingIds = new Set();
-  let initialSnapshotLoaded = false;
-  let compressedReceiptBase64 = "";
+/* ---------- كروت الحجوزات والشات ---------- */
+// كل كارت بيتعمل مرة واحدة، فالشات المفتوح والكلام اللي بتكتبه ما بيضيعوش مع التحديث
+function createCard(id, role, db, uid) {
+  const root = el("div", "booking"), top = el("div"), info = el("div", "info"), actions = el("div", "row actions");
+  const chat = el("div", "chat hidden"), msgs = el("div", "msgs"), form = el("form", "row");
+  const input = el("input"), send = el("button", "btn-gold btn-sm", "إرسال");
+  input.maxLength = 500; input.placeholder = "اكتب رسالتك..."; input.style.flex = "1";
+  form.append(input, send); chat.append(msgs, form);
+  const chatBtn = button("💬 الشات (0)", "btn-sm", () => chat.classList.toggle("hidden"));
+  const receiptBtn = button("🖼️ اسكرين التحويل", "btn-sm", () => openReceipt(db, id));
+  const tools = el("div", "row actions"); tools.append(receiptBtn, chatBtn);
+  root.append(top, info, actions, tools, chat);
 
-  function formatDateISO(dateObj) {
-    const y = dateObj.getFullYear();
-    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-    const d = String(dateObj.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  }
-
-  function getSlotMeta(timeLabel) {
-    return TIME_SLOTS.find(s => s.label === timeLabel) || null;
-  }
-
-  function computeAppointmentTimestamp(dateStr, timeLabel) {
-    if (!dateStr) return null;
-    const parts = dateStr.split("-").map(Number);
-    if (parts.length !== 3) return null;
-    const [year, month, day] = parts;
-    const meta = getSlotMeta(timeLabel);
-    const hour = meta ? meta.hour24 : 12;
-    const minute = meta ? meta.minute : 0;
-    const dt = new Date(year, month - 1, day, hour, minute, 0, 0);
-    if (meta && meta.nextDay) {
-      dt.setDate(dt.getDate() + 1);
-    }
-    return dt.getTime();
-  }
-
-  function isBookingExpired(booking, now = Date.now()) {
-    const apptTs = booking.appointmentTimestamp || computeAppointmentTimestamp(booking.date, booking.time);
-    if (!apptTs) {
-      const created = booking.createdAt || now;
-      return (now - created) >= TWENTY_FOUR_HOURS_MS;
-    }
-    return (now - apptTs) >= TWENTY_FOUR_HOURS_MS;
-  }
-
-  function getActiveBookingsMap(rawData) {
-    const now = Date.now();
-    const active = {};
-    Object.entries(rawData || {}).forEach(([id, b]) => {
-      if (!b) return;
-      if (isBookingExpired(b, now)) {
-        if (bookingsRef) {
-          bookingsRef.child(id).remove().catch(() => {});
-        }
-      } else {
-        active[id] = { ...b, id };
-      }
-    });
-    return active;
-  }
-
-  function copyShopWallet() {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(SHOP_VODAFONE_CASH).catch(() => {});
-    }
-    alert(`تم نسخ رقم فودافون كاش المحل: ${SHOP_VODAFONE_CASH}`);
-  }
-
-  function handleReceiptUpload(event) {
-    const file = event.target.files && event.target.files[0];
-    const preview = document.getElementById("receiptPreviewImg");
-    const statusText = document.getElementById("receiptStatusText");
-
-    if (!file) {
-      compressedReceiptBase64 = "";
-      preview.style.display = "none";
-      statusText.textContent = "";
-      return;
-    }
-
-    statusText.textContent = "جاري تجهيز صورة الاسكرين...";
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      const img = new Image();
-      img.onload = function () {
-        const canvas = document.createElement("canvas");
-        const maxWidth = 720;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-
-        compressedReceiptBase64 = canvas.toDataURL("image/jpeg", 0.68);
-        preview.src = compressedReceiptBase64;
-        preview.style.display = "block";
-        statusText.innerHTML = `<span style="color:#86efac;">✅ تم تجهيز صورة الاسكرين بنجاح</span>`;
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function openImageModal(src) {
-    if (!src) return;
-    document.getElementById("modalImageTag").src = src;
-    document.getElementById("imageModal").classList.add("open");
-  }
-
-  function closeImageModal() {
-    document.getElementById("imageModal").classList.remove("open");
-    document.getElementById("modalImageTag").src = "";
-  }
-
-  function renderWeekDays() {
-    const container = document.getElementById("weekDaysContainer");
-    const dateInput = document.getElementById("selectedDateInput");
-    const today = new Date();
-    const todayISO = formatDateISO(today);
-
-    const maxDate = new Date();
-    maxDate.setDate(today.getDate() + 6);
-    dateInput.min = todayISO;
-    dateInput.max = formatDateISO(maxDate);
-
-    if (!dateInput.value) {
-      dateInput.value = todayISO;
-    }
-
-    container.innerHTML = "";
-    const dayNames = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-
-    for (let i = 0; i < 7; i++) {
-      const d = new Date();
-      d.setDate(today.getDate() + i);
-      const iso = formatDateISO(d);
-      const dayLabel = i === 0 ? "اليوم" : i === 1 ? "غداً" : dayNames[d.getDay()];
-      const shortDate = `${d.getDate()}/${d.getMonth() + 1}`;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "day-btn" + (dateInput.value === iso ? " active" : "");
-      btn.innerHTML = `<div>${dayLabel}</div><div style="opacity:0.8;">${shortDate}</div>`;
-      btn.onclick = () => {
-        dateInput.value = iso;
-        document.getElementById("selectedTimeInput").value = "";
-        renderWeekDays();
-        renderTimeSlots();
-      };
-      container.appendChild(btn);
-    }
-  }
-
-  function onDateInputChange() {
-    document.getElementById("selectedTimeInput").value = "";
-    renderWeekDays();
-    renderTimeSlots();
-  }
-
-  function normalizePhone(p) {
-    return String(p || "").replace(/\D/g, "").trim();
-  }
-
-  function saveLookupPhoneAndRender() {
-    const val = document.getElementById("lookupPhoneInput").value.trim();
-    try { localStorage.setItem("curly_client_phone", val); } catch (e) {}
-    renderClientBookings(true);
-  }
-
-  function initSelectors() {
-    document.getElementById("shopWalletDisplay").textContent = SHOP_VODAFONE_CASH;
-
-    const names = Object.keys(BARBERS);
-    const clientSel = document.getElementById("clientBarberSelect");
-    const loginSel = document.getElementById("loginBarberSelect");
-
-    const prevClient = clientSel.value;
-    const prevLogin = loginSel.value;
-
-    clientSel.innerHTML = "";
-    loginSel.innerHTML = "";
-
-    names.forEach(name => {
-      const opt1 = document.createElement("option");
-      opt1.value = name;
-      opt1.textContent = name;
-      clientSel.appendChild(opt1);
-
-      const opt2 = document.createElement("option");
-      opt2.value = name;
-      opt2.textContent = name;
-      loginSel.appendChild(opt2);
-    });
-
-    if (prevClient && BARBERS[prevClient]) clientSel.value = prevClient;
-    if (prevLogin && BARBERS[prevLogin]) loginSel.value = prevLogin;
-
-    try {
-      const savedPhone = localStorage.getItem("curly_client_phone");
-      if (savedPhone) {
-        document.getElementById("lookupPhoneInput").value = savedPhone;
-      }
-    } catch (e) {}
-
-    renderWeekDays();
-    renderTimeSlots();
-  }
-
-  function showScreen(id) {
-    ["homeScreen", "clientScreen", "barberLoginScreen", "barberDashboardScreen"].forEach(s => {
-      document.getElementById(s).classList.add("hidden");
-    });
-    document.getElementById(id).classList.remove("hidden");
-    if (id === "clientScreen") {
-      renderWeekDays();
-      renderTimeSlots();
-      renderClientBookings(true);
-    }
-    if (id === "barberDashboardScreen") {
-      renderBarberBookings(true);
-    }
-  }
-
-  function enableSoundAlerts() {
-    soundEnabled = true;
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission();
-    }
-    playAlertSound();
-    const btn = document.getElementById("soundEnableBtn");
-    btn.textContent = "✅ صوت التنبيه مفعّل";
-    btn.className = "btn-ok btn-sm";
-  }
-
-  function playAlertSound() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const notes = [880, 1174.66, 880, 1318.5];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.25, ctx.currentTime + idx * 0.16);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.15);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.16);
-        osc.stop(ctx.currentTime + idx * 0.16 + 0.16);
-      });
-      if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
-    } catch (e) {}
-  }
-
-  function triggerNewBookingAlert(booking) {
-    if (soundEnabled) playAlertSound();
-    if ("Notification" in window && Notification.permission === "granted") {
-      new Notification(`طلب حجز جديد لـ ${booking.barber}`, {
-        body: `${booking.clientName} - عربون ${booking.depositAmount || DEPOSIT_AMOUNT_EGP} ج - ${booking.time}`
-      });
-    }
-  }
-
-  function renderTimeSlots() {
-    const barber = document.getElementById("clientBarberSelect").value;
-    const selectedDate = document.getElementById("selectedDateInput").value;
-    const container = document.getElementById("timeSlotsContainer");
-    const currentInputVal = document.getElementById("selectedTimeInput").value;
-    container.innerHTML = "";
-
-    const now = Date.now();
-    const takenSlots = new Set(
-      Object.values(allBookings)
-        .filter(b => b.barber === barber && b.date === selectedDate && b.status !== "rejected")
-        .map(b => b.time)
-    );
-
-    if (takenSlots.has(currentInputVal)) {
-      document.getElementById("selectedTimeInput").value = "";
-    }
-
-    TIME_SLOTS.forEach(slotObj => {
-      const slot = slotObj.label;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "slot-btn";
-
-      const slotTs = computeAppointmentTimestamp(selectedDate, slot);
-      const isPast = slotTs && slotTs < (now - 5 * 60 * 1000);
-
-      if (takenSlots.has(slot)) {
-        btn.classList.add("taken");
-        btn.disabled = true;
-        btn.innerHTML = `<div>${slot}</div><div style="font-size:10px;">غير متاح</div>`;
-      } else if (isPast) {
-        btn.classList.add("past");
-        btn.disabled = true;
-        btn.innerHTML = `<div>${slot}</div><div style="font-size:10px;">فات</div>`;
-      } else {
-        btn.textContent = slot;
-        if (currentInputVal === slot) btn.classList.add("active");
-        btn.onclick = () => {
-          document.getElementById("selectedTimeInput").value = slot;
-          renderTimeSlots();
-        };
-      }
-      container.appendChild(btn);
-    });
-  }
-
-  function submitBooking() {
-    if (!bookingsRef) {
-      alert("تأكد من ضبط إعدادات Firebase أولاً.");
-      return;
-    }
-
-    const barber = document.getElementById("clientBarberSelect").value;
-    const service = document.getElementById("serviceSelect").value;
-    const clientName = document.getElementById("clientName").value.trim();
-    const clientPhone = document.getElementById("clientPhone").value.trim();
-    const date = document.getElementById("selectedDateInput").value;
-    const time = document.getElementById("selectedTimeInput").value.trim();
-    const senderWallet = document.getElementById("senderWalletInput").value.trim();
-    const cleanSenderWallet = normalizePhone(senderWallet);
-
-    if (!clientName || !clientPhone || !date || !time) {
-      alert("من فضلك اكتب الاسم ورقم التليفون واختر اليوم والتاريخ والساعة.");
-      return;
-    }
-
-    if (cleanSenderWallet.length < 10) {
-      alert("من فضلك اكتب رقم فودافون كاش الصحيح اللي حوّلت منه الـ 50 جنيه.");
-      return;
-    }
-
-    if (!compressedReceiptBase64) {
-      alert("من فضلك ارفع صورة اسكرين شوت التحويل أولاً قبل إرسال الحجز.");
-      return;
-    }
-
-    const conflict = Object.values(allBookings).some(
-      b => b.barber === barber && b.date === date && b.time === time && b.status !== "rejected"
-    );
-    if (conflict) {
-      alert("الميعاد ده غير متاح حالياً، اختار ساعة أو يوم تاني.");
-      renderTimeSlots();
-      return;
-    }
-
-    const btn = document.getElementById("submitBookingBtn");
-    btn.disabled = true;
-    btn.textContent = "جاري إرسال الحجز والاسكرين...";
-
-    const appointmentTimestamp = computeAppointmentTimestamp(date, time);
-    const newRef = bookingsRef.push();
-    newRef.set({
-      id: newRef.key,
-      barber,
-      service,
-      clientName,
-      clientPhone,
-      date,
-      time,
-      appointmentTimestamp,
-      depositAmount: DEPOSIT_AMOUNT_EGP,
-      senderWallet: cleanSenderWallet,
-      receiptImage: compressedReceiptBase64,
-      depositStatus: "awaiting_verification",
-      status: "pending",
-      createdAt: Date.now(),
-      messages: {}
-    }).then(() => {
-      document.getElementById("lookupPhoneInput").value = clientPhone;
-      try { localStorage.setItem("curly_client_phone", clientPhone); } catch (e) {}
-      document.getElementById("clientName").value = "";
-      document.getElementById("clientPhone").value = "";
-      document.getElementById("selectedTimeInput").value = "";
-      document.getElementById("senderWalletInput").value = "";
-      document.getElementById("receiptFileInput").value = "";
-      document.getElementById("receiptPreviewImg").style.display = "none";
-      document.getElementById("receiptStatusText").textContent = "";
-      compressedReceiptBase64 = "";
-
-      renderTimeSlots();
-      renderClientBookings(true);
-      alert("تم إرسال طلب الحجز واسكرين التحويل بنجاح! هيتم تأكيده فور المراجعة.");
-    }).catch(err => {
-      console.error(err);
-      alert("حصل خطأ أثناء رفع الحجز، تأكد من اتصال الإنترنت وحاول تاني.");
-    }).finally(() => {
-      btn.disabled = false;
-      btn.textContent = "إرسال طلب الحجز";
-    });
-  }
-
-  function loginBarber() {
-    const sel = document.getElementById("loginBarberSelect");
-    const name = sel.value || sel.options[sel.selectedIndex]?.value;
-    const pass = document.getElementById("barberPasswordInput").value;
-    if (name && BARBERS[name] && BARBERS[name] === pass) {
-      currentBarber = name;
-      document.getElementById("barberPasswordInput").value = "";
-      document.getElementById("barberWelcomeTitle").textContent = `أهلاً يا ${name}`;
-      showScreen("barberDashboardScreen");
-    } else {
-      alert("تأكد من اختيار الاسم وكتابة الباسوورد الصحيح.");
-    }
-  }
-
-  function logoutBarber() {
-    currentBarber = null;
-    showScreen("homeScreen");
-  }
-
-  function setBarberFilter(f) {
-    barberFilter = f;
-    renderBarberBookings(true);
-  }
-
-  function confirmDepositAndBooking(id) {
-    if (!bookingsRef) return;
-    bookingsRef.child(id).update({
-      status: "confirmed",
-      depositStatus: "verified"
-    });
-  }
-
-  function cancelBookingAndRequestRefund(id) {
-    if (!bookingsRef) return;
-    bookingsRef.child(id).update({
-      status: "rejected",
-      depositStatus: "refund_required"
-    });
-  }
-
-  function markDepositRefunded(id) {
-    if (!bookingsRef) return;
-    bookingsRef.child(id).update({
-      status: "rejected",
-      depositStatus: "refunded"
-    });
-  }
-
-  function toggleChat(id) {
-    const box = document.getElementById(`chat-${id}`);
-    if (box) box.classList.toggle("open");
-  }
-
-  function sendChatMessage(bookingId, senderRole, senderName, inputId) {
-    if (!bookingsRef) return;
-    const input = document.getElementById(inputId);
+  const card = { root, top, info, actions, booking: null, messages: [] };
+  card.drawMessages = () => {
+    const b = card.booking;
+    chatBtn.textContent = `💬 الشات (${card.messages.length})`;
+    if (!b) return;
+    msgs.replaceChildren(...card.messages.map(m => {
+      const fromBarber = m.from === b.barberUid;
+      const time = new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const node = el("div", "msg " + (fromBarber ? "barber" : "client"));
+      node.append(el("div", "", m.text), el("div", "meta", `${fromBarber ? b.barberName : b.clientName} • ${time}`));
+      return node;
+    }));
+    msgs.scrollTop = msgs.scrollHeight;
+  };
+  form.addEventListener("submit", e => {
+    e.preventDefault();
     const text = input.value.trim();
     if (!text) return;
-
-    bookingsRef.child(`${bookingId}/messages`).push({
-      senderRole,
-      senderName,
-      text,
-      time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
-    });
     input.value = "";
+    db.ref(`messages/${id}`).push({ from: uid, text, ts: firebase.database.ServerValue.TIMESTAMP })
+      .catch(() => { input.value = text; alert("الرسالة ما اتبعتتش."); });
+  });
+  const ref = db.ref(`messages/${id}`);
+  ref.on("value", s => { card.messages = Object.values(s.val() || {}); card.drawMessages(); }, () => {});
+  card.destroy = () => { ref.off(); root.remove(); };
+  return card;
+}
+
+const STATUS = { pending: "بانتظار مراجعة العربون", confirmed: "مؤكد", rejected: "ملغي / مرفوض" };
+const DEPOSIT_TEXT = {
+  awaiting_verification: "بانتظار التأكيد", verified: "تم تأكيد الاستلام",
+  refund_required: "ملغي، ولازم العربون يترد", refunded: "تم رد العربون", not_received: "العربون ما وصلش"
+};
+function fillCard(card, b, role) {
+  card.booking = b;
+  const head = el("div", "row between");
+  const title = el("strong", "", role === "client" ? `الحلاق: ${b.barberName}` : `${b.clientName} (${b.clientPhone})`);
+  head.append(title, el("span", `badge b-${b.status}`, STATUS[b.status]));
+  card.top.replaceChildren(head, el("div", "sub", `${b.service} • ${b.date} • ${slotLabel(b.slotKey)}`));
+  card.info.textContent = `عربون ${DEPOSIT} جنيه من رقم ${b.senderWallet} — ${DEPOSIT_TEXT[b.depositStatus]}`;
+  card.drawMessages();
+}
+
+function renderList(list, cards, bookings, role, db, uid) {
+  const container = $(role === "client" ? "clientList" : "barberList");
+  cards.forEach((c, id) => { if (!bookings[id]) { c.destroy(); cards.delete(id); } });
+  Object.keys(bookings).forEach(id => {
+    if (!cards.has(id)) cards.set(id, createCard(id, role, db, uid));
+    fillCard(cards.get(id), bookings[id], role);
+    if (role === "barber") renderActions(cards.get(id), id);
+  });
+  const visible = list.filter(([, b]) => role !== "barber" || filter === "all" || b.status === filter);
+  cards.forEach(c => c.root.classList.add("hidden"));
+  visible.forEach(([id], i) => {
+    const node = cards.get(id).root;
+    node.classList.remove("hidden");
+    if (container.children[i] !== node) container.insertBefore(node, container.children[i] || null);
+  });
+  $(role === "client" ? "clientEmpty" : "barberEmpty").classList.toggle("hidden", visible.length > 0);
+}
+const startOf = b => slotTime(b.date, b.slotKey);
+const isExpired = b => now() - startOf(b) >= DAY_MS;
+// الحجز اللي عليه رد عربون يفضل ظاهر لحد ما يترد
+const activeSorted = all => Object.entries(all)
+  .filter(([, b]) => b.depositStatus === "refund_required" || !isExpired(b))
+  .sort((a, b) => startOf(a[1]) - startOf(b[1]));
+
+/* ---------- الزبون ---------- */
+const clientCards = new Map();
+let clientBookings = {}, clientQuery = null;
+function renderClient() {
+  const list = activeSorted(clientBookings);
+  renderList(list, clientCards, Object.fromEntries(list), "client", clientDb, clientUid);
+}
+clientAuth.onAuthStateChanged(user => {
+  if (!user) {
+    clientAuth.signInAnonymously().catch(e => { console.error(e); $("connStatus").textContent = "تعذر الاتصال بنظام الحجز"; });
+    return;
   }
+  clientUid = user.uid;
+  if (clientQuery) clientQuery.off();
+  clientQuery = clientDb.ref("bookings").orderByChild("clientUid").equalTo(clientUid);
+  clientQuery.on("value", s => { clientBookings = s.val() || {}; renderClient(); }, e => console.error(e));
+  watchSlots();
+});
 
-  function statusBadge(status) {
-    if (status === "confirmed") return `<span class="badge b-confirmed">مؤكد</span>`;
-    if (status === "rejected") return `<span class="badge b-rejected">ملغي / مرفوض</span>`;
-    return `<span class="badge b-pending">بانتظار مراجعة العربون</span>`;
+/* ---------- الحلاق ---------- */
+const barberCards = new Map();
+let barberBookings = {}, barberQuery = null, filter = "all", knownIds = null, audio = null;
+const cleaning = new Set();
+
+function renderBarber() {
+  const list = activeSorted(barberBookings);
+  renderList(list, barberCards, Object.fromEntries(list), "barber", staffDb, staffUid);
+}
+function renderActions(card, id) {
+  const b = card.booking, buttons = [];
+  const act = (text, cls, question, status, depositStatus) => buttons.push(button(text, cls, () => {
+    if (!confirm(question)) return;
+    const u = {};
+    u[`bookings/${id}/status`] = status;
+    u[`bookings/${id}/depositStatus`] = depositStatus;
+    if (status === "rejected" && b.status !== "rejected") u[`slots/${b.barberUid}/${b.date}/${b.slotKey}`] = null;
+    staffDb.ref().update(u).catch(() => alert("التعديل ما اتحفظش."));
+  }));
+  if (b.status === "pending") {
+    act("تأكيد وصول العربون", "btn-ok btn-sm", "اتأكدت من المحفظة إن الفلوس وصلت؟", "confirmed", "verified");
+    act("العربون ما وصلش", "btn-bad btn-sm", "ترفض الحجز لأن الفلوس ما وصلتش؟", "rejected", "not_received");
   }
-
-  function depositStatusLabel(b) {
-    const amt = b.depositAmount || DEPOSIT_AMOUNT_EGP;
-    const wallet = b.senderWallet || "غير مسجل";
-    if (b.depositStatus === "verified") {
-      return `عربون <strong>${amt} جنيه</strong> من رقم <strong>${escapeHtml(wallet)}</strong> — <span style="color:#86efac;">تم تأكيد الاستلام</span>`;
-    }
-    if (b.depositStatus === "refunded") {
-      return `عربون <strong>${amt} جنيه</strong> لرقم <strong>${escapeHtml(wallet)}</strong> — <span style="color:#86efac;">تم رد العربون</span>`;
-    }
-    if (b.depositStatus === "refund_required" || b.status === "rejected") {
-      return `عربون <strong>${amt} جنيه</strong> على رقم <strong>${escapeHtml(wallet)}</strong> — <span style="color:#fca5a5;">ملغي (يلزم رد الـ ${amt} جنيه للرقم)</span>`;
-    }
-    return `عربون <strong>${amt} جنيه</strong> من رقم <strong>${escapeHtml(wallet)}</strong> — <span style="color:#fcd34d;">بانتظار التأكيد على فودافون كاش</span>`;
+  if (b.status !== "rejected") {
+    act("إلغاء ورد العربون", "btn-bad btn-sm", "تلغي الحجز؟ هيبقى عليك ترد العربون.", "rejected", "refund_required");
   }
-
-  function isUserInteractingWithList() {
-    const active = document.activeElement;
-    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
-      if (active.id && active.id.startsWith("chat-input-")) return true;
-    }
-    return Boolean(document.querySelector(".chat-box.open"));
+  if (b.depositStatus === "refund_required") {
+    act("تم رد الـ 50 جنيه", "btn-warn btn-sm", "حوّلت الـ 50 جنيه فعلاً؟", "rejected", "refunded");
   }
-
-  function renderChatHtml(b, role, senderName, isOpen = false) {
-    const msgs = b.messages ? Object.values(b.messages) : [];
-    const inputId = `chat-input-${role}-${b.id}`;
-    const msgsHtml = msgs.length
-      ? msgs.map(m => `
-          <div class="msg ${m.senderRole === "barber" ? "msg-barber" : "msg-client"}">
-            <div>${escapeHtml(m.text)}</div>
-            <div class="msg-meta">${escapeHtml(m.senderName || "")} • ${escapeHtml(m.time || "")}</div>
-          </div>
-        `).join("")
-      : `<div class="sub" style="text-align:center;">شات خاص بينك وبين ${role === "client" ? escapeHtml(b.barber) : escapeHtml(b.clientName)}</div>`;
-
-    return `
-      <div id="chat-${b.id}" class="chat-box ${isOpen ? "open" : ""}">
-        <div class="chat-messages">${msgsHtml}</div>
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="${inputId}" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter') sendChatMessage('${b.id}','${role}','${escapeAttr(senderName)}','${inputId}')" />
-          <button class="btn-gold btn-sm" onclick="sendChatMessage('${b.id}','${role}','${escapeAttr(senderName)}','${inputId}')">إرسال</button>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderClientBookings(force = false) {
-    if (!force && isUserInteractingWithList()) return;
-    const openChatIds = new Set(
-      Array.from(document.querySelectorAll("#clientBookingsList .chat-box.open")).map(el => el.id.replace("chat-", ""))
-    );
-
-    const lookupClean = normalizePhone(document.getElementById("lookupPhoneInput").value);
-    const list = document.getElementById("clientBookingsList");
-
-    if (!lookupClean) {
-      list.innerHTML = `<p class="sub">اكتب رقم تليفونك لعرض حجزك والشات الخاص بيك فقط.</p>`;
-      return;
-    }
-
-    const items = Object.values(allBookings)
-      .filter(b => normalizePhone(b.clientPhone) === lookupClean)
-      .sort((a, b) => (a.appointmentTimestamp || a.createdAt || 0) - (b.appointmentTimestamp || b.createdAt || 0));
-
-    if (!items.length) {
-      list.innerHTML = `<p class="sub">لا توجد حجوزات نشطة بهذا الرقم حتى الآن.</p>`;
-      return;
-    }
-
-    list.innerHTML = items.map(b => `
-      <div class="booking-item">
-        <div class="row-top">
-          <div>
-            <strong>الحلاق: ${escapeHtml(b.barber)}</strong>
-            <div class="sub">${escapeHtml(b.service || "حلاقة")} • التاريخ: <strong>${escapeHtml(b.date || "")}</strong> • الساعة: <strong>${escapeHtml(b.time)}</strong></div>
-          </div>
-          ${statusBadge(b.status)}
-        </div>
-        <div class="deposit-info-line">
-          <div>${depositStatusLabel(b)}</div>
-          ${b.receiptImage ? `<button type="button" class="btn-dark btn-sm" style="margin-top:6px;" onclick="openImageModal('${b.receiptImage}')">🖼️ عرض اسكرين التحويل</button>` : ""}
-        </div>
-        <div style="margin-top:8px;">
-          <button class="btn-dark btn-sm" onclick="toggleChat('${b.id}')">💬 شات خاص مع ${escapeHtml(b.barber)} (${b.messages ? Object.keys(b.messages).length : 0})</button>
-        </div>
-        ${renderChatHtml(b, "client", b.clientName, openChatIds.has(b.id))}
-      </div>
-    `).join("");
-  }
-
-  function renderBarberBookings(force = false) {
-    if (!currentBarber) return;
-    if (!force && isUserInteractingWithList()) return;
-    const openChatIds = new Set(
-      Array.from(document.querySelectorAll("#barberBookingsList .chat-box.open")).map(el => el.id.replace("chat-", ""))
-    );
-
-    const list = document.getElementById("barberBookingsList");
-    let items = Object.values(allBookings)
-      .filter(b => b.barber === currentBarber);
-
-    if (barberFilter !== "all") {
-      items = items.filter(b => b.status === barberFilter);
-    }
-
-    items.sort((a, b) => (a.appointmentTimestamp || a.createdAt || 0) - (b.appointmentTimestamp || b.createdAt || 0));
-
-    if (!items.length) {
-      list.innerHTML = `<p class="sub">لا توجد طلبات في هذا التصنيف حالياً.</p>`;
-      return;
-    }
-
-    list.innerHTML = items.map(b => `
-      <div class="booking-item">
-        <div class="row-top">
-          <div>
-            <strong>${escapeHtml(b.clientName)}</strong> (${escapeHtml(b.clientPhone)})
-            <div class="sub">الخدمة: ${escapeHtml(b.service || "حلاقة")} • التاريخ: <strong>${escapeHtml(b.date || "")}</strong> • الساعة: <strong>${escapeHtml(b.time)}</strong></div>
-          </div>
-          ${statusBadge(b.status)}
-        </div>
-        <div class="deposit-info-line">
-          <div>${depositStatusLabel(b)}</div>
-          ${b.receiptImage ? `
-            <div style="margin-top:6px;">
-              <img src="${b.receiptImage}" class="receipt-thumb" alt="اسكرين التحويل" onclick="openImageModal('${b.receiptImage}')" />
-              <button type="button" class="btn-dark btn-sm" style="margin-top:6px;" onclick="openImageModal('${b.receiptImage}')">🔍 تكبير اسكرين التحويل</button>
-            </div>
-          ` : `<div class="sub" style="margin-top:4px;">لا توجد صورة مرفقة</div>`}
-        </div>
-        <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:10px;">
-          <button class="btn-ok btn-sm" onclick="confirmDepositAndBooking('${b.id}')">تأكيد وصول العربون</button>
-          <button class="btn-bad btn-sm" onclick="cancelBookingAndRequestRefund('${b.id}')">إلغاء ورد العربون</button>
-          ${b.status === "rejected" && b.depositStatus !== "refunded"
-            ? `<button class="btn-warn btn-sm" onclick="markDepositRefunded('${b.id}')">تم رد الـ ${escapeHtml(String(b.depositAmount || DEPOSIT_AMOUNT_EGP))} جنيه</button>`
-            : ""}
-          <button class="btn-dark btn-sm" onclick="toggleChat('${b.id}')">💬 شات خاص مع الزبون (${b.messages ? Object.keys(b.messages).length : 0})</button>
-        </div>
-        ${renderChatHtml(b, "barber", currentBarber, openChatIds.has(b.id))}
-      </div>
-    `).join("");
-  }
-
-  function escapeHtml(str) {
-    return String(str || "").replace(/[&<>"']/g, m => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[m]));
-  }
-
-  function escapeAttr(str) {
-    return String(str || "").replace(/'/g, "\\'");
-  }
-
-  function refreshAllViews() {
-    allBookings = getActiveBookingsMap(allBookings);
-    renderTimeSlots();
-    if (!document.getElementById("clientScreen").classList.contains("hidden")) {
-      renderClientBookings(false);
-    }
-    if (!document.getElementById("barberDashboardScreen").classList.contains("hidden")) {
-      renderBarberBookings(false);
-    }
-  }
-
-  initSelectors();
-
-  if (bookingsRef) {
-    bookingsRef.on("value", snap => {
-      const raw = snap.val() || {};
-      const activeData = getActiveBookingsMap(raw);
-      allBookings = activeData;
-
-      Object.entries(activeData).forEach(([id, b]) => {
-        if (b.status === "pending") {
-          if (initialSnapshotLoaded && !knownPendingIds.has(id)) {
-            if (!currentBarber || b.barber === currentBarber) {
-              triggerNewBookingAlert(b);
-            }
-          }
-          knownPendingIds.add(id);
-        }
-      });
-
-      initialSnapshotLoaded = true;
-      renderTimeSlots();
-      if (!document.getElementById("clientScreen").classList.contains("hidden")) {
-        renderClientBookings(false);
-      }
-      if (!document.getElementById("barberDashboardScreen").classList.contains("hidden")) {
-        renderBarberBookings(false);
-      }
+  card.actions.replaceChildren(...buttons);
+}
+// مسح الحجوزات القديمة: من حساب الحلاق بس، والسيرفر بيرفض لو لسه ما عداش 24 ساعة
+function cleanup() {
+  Object.entries(barberBookings).forEach(([id, b]) => {
+    if (cleaning.has(id) || b.depositStatus === "refund_required" || now() - b.appointmentTimestamp <= DAY_MS + 60000) return;
+    cleaning.add(id);
+    const u = { [`bookings/${id}`]: null, [`receipts/${id}`]: null, [`messages/${id}`]: null };
+    if (b.status !== "rejected") u[`slots/${b.barberUid}/${b.date}/${b.slotKey}`] = null;
+    staffDb.ref().update(u).catch(e => console.warn(e));
+  });
+}
+function beep() {
+  if (!audio) return;
+  audio.resume();
+  [880, 1175, 880, 1318].forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.16;
+    o.frequency.value = f; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.16);
+  });
+  if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+}
+$("soundBtn").addEventListener("click", () => {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (Ctx) { audio = audio || new Ctx(); beep(); }
+  try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
+  $("soundBtn").textContent = "✅ صوت التنبيه مفعّل";
+});
+document.querySelectorAll("[data-filter]").forEach(btn => btn.addEventListener("click", () => {
+  filter = btn.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("active", x === btn));
+  renderBarber();
+}));
+function stopBarber() {
+  if (barberQuery) barberQuery.off();
+  barberQuery = null; knownIds = null; barberBookings = {}; cleaning.clear();
+  barberCards.forEach(c => c.destroy()); barberCards.clear();
+}
+function startBarber() {
+  if (!staffUid || !barbers[staffUid] || barberQuery) return;
+  $("welcome").textContent = `أهلاً يا ${barbers[staffUid].name}`;
+  show("dashboardScreen");
+  barberQuery = staffDb.ref("bookings").orderByChild("barberUid").equalTo(staffUid);
+  barberQuery.on("value", s => {
+    barberBookings = s.val() || {};
+    const fresh = knownIds ? Object.keys(barberBookings).filter(id => !knownIds.has(id)) : [];
+    knownIds = new Set(Object.keys(barberBookings));
+    renderBarber(); cleanup();
+    fresh.forEach(id => {
+      const b = barberBookings[id];
+      beep();
+      try {
+        if (window.Notification && Notification.permission === "granted")
+          new Notification("طلب حجز جديد", { body: `${b.clientName} - ${slotLabel(b.slotKey)}` });
+      } catch (e) {} // كروم أندرويد ما بيدعمش الطريقة دي
     });
-  }
+  }, e => { console.error(e); alert("مش قادر أقرأ الحجوزات، راجع القواعد."); });
+}
+staffAuth.onAuthStateChanged(user => {
+  stopBarber();
+  staffUid = user ? user.uid : null;
+  startBarber();
+});
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    const cred = await staffAuth.signInWithEmailAndPassword($("email").value.trim(), $("password").value);
+    $("password").value = "";
+    if (!(await staffDb.ref(`barbers/${cred.user.uid}`).once("value")).exists()) {
+      await staffAuth.signOut();
+      alert("الحساب ده مش متسجل ضمن الصنايعية.");
+    }
+  } catch (err) { console.error(err); alert("الإيميل أو الباسوورد غلط."); }
+});
+$("logoutBtn").addEventListener("click", () => staffAuth.signOut().then(() => show("homeScreen")));
 
-  setInterval(refreshAllViews, 60000);
+/* ---------- تشغيل ---------- */
+clientDb.ref(".info/connected").on("value", s => {
+  $("connStatus").textContent = s.val() ? "● متصل بنظام الحجز المباشر" : "غير متصل، جاري المحاولة...";
+  $("connStatus").classList.toggle("on", !!s.val());
+});
+clientDb.ref(".info/serverTimeOffset").on("value", s => { serverOffset = s.val() || 0; });
+clientDb.ref("barbers").on("value", s => {
+  barbers = s.val() || {};
+  const prev = $("barberSelect").value;
+  $("barberSelect").replaceChildren(...Object.entries(barbers).map(([uid, v]) => {
+    const o = el("option", "", v.name); o.value = uid; return o;
+  }));
+  if (barbers[prev]) $("barberSelect").value = prev;
+  watchSlots(); startBarber();
+}, e => console.error(e));
+setInterval(() => {
+  if (!$("clientScreen").classList.contains("hidden")) { renderPicker(); renderClient(); }
+  if (barberQuery) { renderBarber(); cleanup(); }
+}, 60000);
 </script>
 </body>
 </html>
